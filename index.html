@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#11152e">
+<title>Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--ceu:#11152e;--placa:#1a1f40;--placa2:#232950;--linha:#343c6c;--tinta:#eef0ff;--fraca:#a9b1dc;--latao:#f0b54a;--entra:#5fcbab;--alerta:#ff8a78}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--ceu);color:var(--tinta);font:400 16px/1.45 "Familjen Grotesk",system-ui,sans-serif;min-height:100dvh;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--latao);outline-offset:2px}
+h1{font-size:clamp(1.6rem,5.5vw,2.5rem);line-height:1.15;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.15rem;font-weight:600;margin-bottom:.75rem}
+.fraca{color:var(--fraca)}.pequeno{font-size:.875rem}
+
+/* Entrada */
+#entrada{max-width:23rem;margin:auto;padding:3rem 1.25rem;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:1rem}
+#entrada form{display:grid;gap:.9rem}
+label{display:grid;gap:.3rem;font-size:.875rem;color:var(--fraca)}
+input,select{background:var(--ceu);border:1px solid var(--linha);border-radius:6px;padding:.65rem .75rem;min-height:44px;width:100%;color:var(--tinta);font-size:16px}
+.acao{background:var(--latao);color:#231703;font-weight:600;border-radius:6px;padding:.65rem 1.1rem;min-height:44px}
+.acao:disabled{opacity:.55}
+.texto{color:var(--latao);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 .25rem}
+
+/* Estrutura */
+#app{max-width:72rem;margin:auto;padding:1rem 1.25rem 6.5rem}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--placa);border-top:1px solid var(--linha);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1 1 auto;padding:0 .1rem;min-height:58px;font-size:.82rem;color:var(--fraca);border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--tinta);font-weight:600;border-color:var(--latao)}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:44px}
+section{margin-top:2.25rem}
+.duas{display:grid;gap:0 3rem}
+.ceu{display:grid;justify-items:center;text-align:center;gap:1rem;margin-top:.5rem}
+#globo{width:min(68vw,270px);aspect-ratio:1}
+.legenda{display:flex;flex-wrap:wrap;gap:.25rem 1rem;justify-content:center;font-size:.85rem;color:var(--fraca)}
+.legenda i{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem}
+
+/* Listas */
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--linha);min-height:52px}
+li:last-child{border:0}
+li .meio{flex:1;min-width:0;overflow-wrap:anywhere}
+li .meio small{display:block;color:var(--fraca);font-size:.85rem}
+li b{font-weight:600;white-space:nowrap}
+.entra{color:var(--entra)}.alerta{color:var(--alerta)}
+.tirar{min-width:44px;min-height:44px;color:var(--fraca);font-size:1.3rem;line-height:1}
+.tirar.certeza{color:var(--alerta);font-size:.875rem;font-weight:600}
+.marca{width:44px;height:44px;margin:0 -.4rem 0 -.6rem;display:grid;place-items:center;flex:none}
+.marca::before{content:"";width:22px;height:22px;border:2px solid var(--fraca);border-radius:50%}
+.marca[aria-pressed=true]::before{background:var(--entra);border-color:var(--entra);box-shadow:inset 0 0 0 4px var(--ceu)}
+.feita .meio{color:var(--fraca);text-decoration:line-through}
+.vazio{color:var(--fraca);padding:.5rem 0;max-width:32rem}
+.botao{border:1px solid var(--linha);border-radius:6px;padding:.4rem .8rem;min-height:44px}
+
+/* Dinheiro */
+.contasdomes{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--linha);margin-top:1rem}
+.contasdomes div{padding:.9rem 0 .9rem .9rem;border-left:1px solid var(--linha)}
+.contasdomes div:first-child{border:0;padding-left:0}
+.contasdomes strong{display:block;font-size:clamp(1.05rem,4.6vw,1.7rem);font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.mes{display:flex;align-items:center;gap:.25rem}
+.mes button{width:44px;height:44px;font-size:1.4rem}
+.mes span{min-width:9.5rem;text-align:center;font-weight:600}
+.trilho{height:10px;background:var(--placa2);border-radius:5px;overflow:hidden;margin:.5rem 0}
+.trilho i{display:block;height:100%;background:var(--latao);border-radius:0 5px 5px 0}
+.trilho i.passou{background:var(--alerta)}
+.grafico{position:relative;margin-top:.5rem}
+.grafico svg{display:block;width:100%;height:190px;overflow:visible}
+.dica{position:absolute;top:-6px;transform:translateX(-50%);background:var(--tinta);color:var(--ceu);border-radius:5px;padding:.25rem .55rem;font-size:.85rem;white-space:nowrap;pointer-events:none}
+.categoria{padding:.45rem 0}
+.categoria p{display:flex;justify-content:space-between;gap:1rem}
+details{background:var(--placa);border-radius:8px;margin-top:1.25rem}
+summary{padding:.85rem 1rem;font-weight:600;cursor:pointer;color:var(--latao)}
+details form{display:grid;gap:.8rem;padding:.25rem 1rem 1rem}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.linha{display:flex;gap:.6rem;align-items:end}.linha label{flex:1}
+
+/* Conversa */
+#conversa{min-height:calc(100dvh - 7.5rem);display:flex;flex-direction:column}
+#mensagens{flex:1;display:flex;flex-direction:column;gap:.6rem;padding:1rem 0}
+#mensagens li{display:block;border:0;min-height:0;padding:.7rem 1rem;max-width:min(85%,34rem);overflow-wrap:anywhere;scroll-margin-bottom:13rem}
+#mensagens .dele{background:var(--placa);border-radius:2px 14px 14px 14px;align-self:flex-start}
+#mensagens .meu{background:var(--placa2);border-radius:14px 2px 14px 14px;align-self:flex-end}
+.escrever{position:sticky;bottom:calc(59px + env(safe-area-inset-bottom));background:var(--ceu);padding:.6rem 0 .75rem}
+#sugestoes{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.6rem;scrollbar-width:none}
+#sugestoes button{flex:none;font-size:.9rem}
+#formConversa{display:flex;gap:.5rem}#formConversa input{flex:1;min-width:0}
+#microfone{flex:none}#microfone[aria-pressed=true]{background:var(--alerta);color:#2b0b05;border-color:var(--alerta)}
+
+/* Agenda */
+.calendario{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:.75rem}
+.calendario span{text-align:center;color:var(--fraca);font-size:.85rem;padding:.3rem 0}
+.dia{min-height:48px;border-radius:6px;display:flex;flex-direction:column;align-items:center;padding-top:.45rem;gap:.25rem}
+.dia:hover{background:var(--placa)}
+.dia.hoje{font-weight:700;color:var(--latao)}
+.dia[aria-pressed=true]{background:var(--placa2)}
+.dia em{display:flex;gap:3px;height:7px}
+.dia em i{width:7px;height:7px;border-radius:50%;background:var(--tinta)}
+.dia em i.conta{background:none;border:2px solid var(--alerta)}
+#aviso{position:fixed;left:50%;bottom:5.5rem;transform:translateX(-50%);background:var(--tinta);color:var(--ceu);padding:.7rem 1.1rem;border-radius:6px;font-weight:500;z-index:9;width:max-content;max-width:calc(100vw - 2rem)}
+
+@media(min-width:800px){
+ #app{padding:1.5rem 2rem 4rem 11rem}
+ nav{inset:0 auto 0 0;width:9rem;flex-direction:column;border:0;border-right:1px solid var(--linha);padding:5rem 0 0}
+ nav button{flex:none;min-height:48px;text-align:left;padding:0 0 0 1.4rem;font-size:1rem;border:0;border-left:3px solid transparent}
+ .ceu{grid-template-columns:auto 1fr;text-align:left;justify-items:start;align-items:center;gap:2.5rem}
+ #globo{width:270px}.legenda{justify-content:start}
+ .duas{grid-template-columns:1fr 1fr}
+ #aviso{bottom:2rem}
+ .escrever{bottom:0}#mensagens li{scroll-margin-bottom:9rem}
+}
+</style>
+</head>
+<body>
+<main id="entrada" hidden>
+  <h1>Atlas</h1>
+  <p class="fraca" id="entradaTexto"></p>
+  <form id="formEntrada">
+    <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+    <label>Senha<input type="password" name="senha" autocomplete="current-password" minlength="8" required></label>
+    <button class="acao" id="botaoEntrar"></button>
+  </form>
+  <p id="entradaErro" role="alert"></p>
+  <button class="texto" id="trocaModo"></button>
+</main>
+
+<div id="app" hidden>
+  <nav aria-label="Partes do painel">
+    <button data-tela="hoje">Hoje</button><button data-tela="conversa">Conversa</button><button data-tela="dinheiro">Dinheiro</button><button data-tela="agenda">Agenda</button><button data-tela="contas">Contas</button><button data-tela="tarefas">Tarefas</button>
+  </nav>
+
+  <main>
+  <div id="hoje" class="tela">
+    <div class="topo"><span class="fraca" id="dataHoje"></span><button class="texto" id="sair">Sair</button></div>
+    <div class="ceu">
+      <canvas id="globo" role="img" aria-label="Globo com um ponto para cada registro do mês"></canvas>
+      <div>
+        <h1 id="frase"></h1>
+        <p class="legenda" style="margin-top:1rem"><span><i style="background:var(--latao)"></i>Gastos</span><span><i style="background:var(--entra)"></i>Entradas</span><span><i style="background:var(--tinta)"></i>Agenda e tarefas</span></p>
+      </div>
+    </div>
+    <div class="duas">
+      <section><h2>Próximos dias</h2><ul id="proximos"></ul></section>
+      <section><h2>Tarefas abertas</h2><ul id="tarefasHoje"></ul></section>
+    </div>
+    <section><h2>Últimos registros</h2><ul id="historico"></ul></section>
+  </div>
+
+  <div id="conversa" class="tela">
+    <div class="topo"><h1>Conversa</h1></div>
+    <ul id="mensagens" aria-live="polite"><li class="dele">Oi! Me diga um gasto, uma tarefa ou um compromisso, ou pergunte como está o seu mês.</li></ul>
+    <div class="escrever">
+      <div id="sugestoes"><button class="botao">Resumo do dia</button><button class="botao">Quanto gastei este mês</button><button class="botao">Minha agenda</button><button class="botao">Meu saldo</button></div>
+      <form id="formConversa"><input name="frase" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="Mensagem para o Atlas" placeholder="Gastei 45 no mercado"><button type="button" class="botao" id="microfone" aria-pressed="false">Falar</button><button class="acao">Enviar</button></form>
+    </div>
+  </div>
+
+  <div id="dinheiro" class="tela">
+    <div class="topo"><h1>Dinheiro</h1></div>
+    <div class="mes"><button data-mes="-1" aria-label="Mês anterior">‹</button><span class="nomeMes"></span><button data-mes="1" aria-label="Próximo mês">›</button></div>
+    <div class="contasdomes" id="totais"></div>
+    <div class="duas">
+      <section><h2>Gastos por dia</h2><div class="grafico" id="grafico"></div></section>
+      <section><h2>Para onde foi</h2><div id="categorias"></div></section>
+    </div>
+    <section><h2>Limite do mês</h2><div id="limite"></div>
+      <form id="formLimite" class="linha"><label>Novo limite em reais<input name="valor" inputmode="decimal" placeholder="1000" required></label><button class="acao">Salvar limite</button></form>
+    </section>
+    <details><summary>Adicionar gasto ou entrada</summary>
+      <form id="formLancamento">
+        <div class="par"><label>Tipo<select name="tipo"><option value="gasto">Gasto</option><option value="entrada">Entrada</option></select></label><label>Valor em reais<input name="valor" inputmode="decimal" placeholder="45,50" required></label></div>
+        <div class="par"><label>Categoria<input name="categoria" list="listaCategorias" maxlength="80" placeholder="mercado" required></label><label>Dia<input type="date" name="dia" required></label></div>
+        <datalist id="listaCategorias"></datalist>
+        <button class="acao">Adicionar</button>
+      </form></details>
+    <section><h2>Tudo do mês</h2><ul id="lancamentos"></ul></section>
+  </div>
+
+  <div id="agenda" class="tela">
+    <div class="topo"><h1>Agenda</h1></div>
+    <div class="duas">
+      <div>
+        <div class="mes"><button data-mes="-1" aria-label="Mês anterior">‹</button><span class="nomeMes"></span><button data-mes="1" aria-label="Próximo mês">›</button></div>
+        <div class="calendario" id="calendario"></div>
+        <p class="legenda" style="margin-top:.75rem"><span><i style="background:var(--tinta)"></i>Compromisso</span><span><i style="border:2px solid var(--alerta)"></i>Conta vencendo</span></p>
+      </div>
+      <section><h2 id="tituloDia"></h2><ul id="doDia"></ul>
+        <details><summary>Marcar compromisso</summary>
+          <form id="formAgenda"><label>O que é<input name="titulo" maxlength="200" placeholder="Dentista" required></label>
+          <div class="par"><label>Dia<input type="date" name="dia" required></label><label>Hora (opcional)<input type="time" name="hora"></label></div>
+          <button class="acao">Marcar</button></form></details>
+      </section>
+    </div>
+  </div>
+
+  <div id="contas" class="tela">
+    <div class="topo"><h1>Contas</h1></div>
+    <ul id="listaContas" style="margin-top:1rem"></ul>
+    <details><summary>Adicionar conta</summary>
+      <form id="formConta"><label>Nome<input name="nome" maxlength="80" placeholder="internet" required></label>
+      <div class="par"><label>Vence todo dia<input name="dia" type="number" min="1" max="31" required></label><label>Valor (opcional)<input name="valor" inputmode="decimal" placeholder="100"></label></div>
+      <button class="acao">Adicionar</button></form></details>
+  </div>
+
+  <div id="tarefas" class="tela">
+    <div class="topo"><h1>Tarefas</h1></div>
+    <form id="formTarefa" class="linha" style="margin-top:1rem"><label>Nova tarefa<input name="texto" maxlength="300" placeholder="Comprar pão" required></label><button class="acao">Anotar</button></form>
+    <section><ul id="abertas"></ul></section>
+    <section><h2>Concluídas</h2><ul id="feitas"></ul></section>
+  </div>
+  </main>
+</div>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+"use strict";
+// A chave abaixo é pública por natureza. Quem protege os dados é o login e as regras do banco.
+const API="https://vlsnuaijulbsqeslqdvj.supabase.co", CHAVE="sb_publishable_v0fJ7kaY-2yQK7m1TV8A_w_F_vtJg0j";
+const $=(id)=>document.getElementById(id);
+if(!window.supabase){document.body.textContent="O painel não carregou. Abra a página no Chrome ou no Safari, fora da prévia do Claude, e confira a internet.";throw new Error("sem supabase-js")}
+const sb=supabase.createClient(API,CHAVE);
+let D=null, assinatura="", tela="hoje", deslocamento=0, diaEscolhido=null, criando=false;
+
+/* ---------- Ajuda ---------- */
+function h(tag,props={},...filhos){const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!=null)e.setAttribute(k,v)}e.append(...filhos.filter(f=>f!=null));return e}
+const p2=(n)=>String(n).padStart(2,"0");
+const FUSO="America/Sao_Paulo";
+const hoje=()=>new Intl.DateTimeFormat("en-CA",{timeZone:FUSO,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const din=(c)=>(c/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const data=(d,o)=>new Intl.DateTimeFormat("pt-BR",{timeZone:"UTC",...o}).format(new Date(d+"T12:00:00Z"));
+const maiuscula=(s)=>s.charAt(0).toUpperCase()+s.slice(1);
+const mais=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
+const diasNoMes=(m)=>{const[a,b]=m.split("-").map(Number);return new Date(Date.UTC(a,b,0)).getUTCDate()};
+const somaMes=(m,n)=>{const[a,b]=m.split("-").map(Number);const d=new Date(Date.UTC(a,b-1+n,1));return d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)};
+const mesVisto=()=>somaMes(hoje().slice(0,7),deslocamento);
+const nomeDia=(d)=>d===hoje()?"Hoje":d===mais(hoje(),1)?"Amanhã":maiuscula(data(d,{weekday:"long",day:"numeric",month:"long"}));
+const hora=(t)=>t?t.slice(0,5):"";
+function centavos(t){let s=String(t).replace(/[R$\s]/g,"");if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");const n=Number(s);return Number.isFinite(n)&&n>0&&n<1e8?Math.round(n*100):null}
+let relogio;function avisar(t){$("aviso").textContent=t;$("aviso").hidden=false;clearTimeout(relogio);relogio=setTimeout(()=>$("aviso").hidden=true,3500)}
+const vazio=(t)=>h("li",{class:"vazio"},t);
+
+// Mesma regra de vencimento que o Atlas usa na Alexa.
+function vencimento(c){const h0=hoje(),atual=h0.slice(0,7),mes=c.pago_ate&&c.pago_ate>=atual?somaMes(c.pago_ate,1):atual;const dia=mes+"-"+p2(Math.min(c.dia,diasNoMes(mes)));return{mes,dia,faltam:Math.round((Date.parse(dia)-Date.parse(h0))/864e5)}}
+const quando=(v)=>v.faltam<0?`Venceu dia ${data(v.dia,{day:"numeric",month:"long"})}`:v.faltam===0?"Vence hoje":v.faltam===1?"Vence amanhã":`Vence dia ${data(v.dia,{day:"numeric",month:"long"})}`;
+
+/* ---------- Banco ---------- */
+async function ok(q){const{data:d,error}=await q;if(error)throw error;return d}
+async function tudo(tabela,ordem){const r=[];for(let i=0;;i+=1000){const l=await ok(sb.from(tabela).select("*").order(ordem,{ascending:false}).order("id",{ascending:false}).range(i,i+999));r.push(...l);if(l.length<1000)return r}}
+async function carregar(){
+  try{
+    const[lanc,tarefas,contas,agenda,cfg]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle())]);
+    if(!cfg){await sb.auth.signOut();mostrarEntrada("Esta conta não tem acesso ao Atlas. Entre com o e-mail do dono.");return}
+    const nova=JSON.stringify([lanc,tarefas,contas,agenda,cfg,hoje()]);
+    if(nova===assinatura)return;
+    assinatura=nova;D={lanc,tarefas,contas,agenda,limite:cfg.limite_centavos};desenhar();
+  }catch(e){console.error(e);avisar("Não consegui buscar os dados. Confira a internet.")}
+}
+async function gravar(q,msg){try{await ok(q);if(msg)avisar(msg);await carregar();return true}catch(e){console.error(e);avisar("Não salvou. Confira a internet e tente de novo.");return false}}
+function botaoTirar(nome,fazer){const b=h("button",{class:"tirar","aria-label":`Apagar ${nome}`,onclick(){if(b.classList.contains("certeza")){b.disabled=true;fazer();return}b.classList.add("certeza");b.textContent="Apagar?";setTimeout(()=>{b.classList.remove("certeza");b.textContent="×"},3000)}},"×");return b}
+
+/* ---------- Telas ---------- */
+function linhaTarefa(t){return h("li",{class:t.feita?"feita":""},h("button",{class:"marca","aria-pressed":String(t.feita),"aria-label":`${t.feita?"Reabrir":"Concluir"} ${t.texto}`,onclick:()=>gravar(sb.from("atlas_tarefas").update({feita:!t.feita,feita_em:t.feita?null:new Date().toISOString()}).eq("id",t.id),t.feita?"Tarefa reaberta":"Tarefa concluída")}),h("span",{class:"meio"},t.texto),botaoTirar(t.texto,()=>gravar(sb.from("atlas_tarefas").delete().eq("id",t.id),"Tarefa apagada")))}
+function linhaAgenda(a,comDia){return h("li",{},h("span",{class:"meio"},a.titulo,h("small",{},[comDia?nomeDia(a.dia):null,hora(a.hora)||(comDia?null:"Dia todo")].filter(Boolean).join(", "))),comDia?null:botaoTirar(a.titulo,()=>gravar(sb.from("atlas_agenda").delete().eq("id",a.id),"Compromisso apagado")))}
+const valorDe=(l)=>h("b",{class:l.tipo==="entrada"?"entra":""},(l.tipo==="entrada"?"+ ":"− ")+din(l.centavos));
+const soma=(l,t)=>l.filter(x=>x.tipo===t).reduce((s,x)=>s+x.centavos,0);
+const porHora=(a,b)=>(a.dia+(a.hora||""))<(b.dia+(b.hora||""))?-1:1;
+
+function desenhar(){
+  if(!D)return;
+  const h0=hoje(),m0=h0.slice(0,7);
+  // Hoje
+  $("dataHoje").textContent=maiuscula(data(h0,{weekday:"long",day:"numeric",month:"long"}));
+  const doMes=D.lanc.filter(l=>l.dia.startsWith(m0)),sobra=soma(doMes,"entrada")-soma(doMes,"gasto");
+  const nHoje=D.agenda.filter(a=>a.dia===h0).length;
+  const partes=doMes.length?(sobra>=0?`Sobram ${din(sobra)} este mês`:`Você gastou ${din(-sobra)} a mais do que entrou este mês`):"Nada lançado este mês ainda";
+  $("frase").textContent=`${partes}${nHoje?` e hoje tem ${nHoje===1?"1 compromisso":nHoje+" compromissos"}`:""}.`;
+  const itens=[...D.agenda.filter(a=>a.dia>=h0&&a.dia<=mais(h0,14)).map(a=>({dia:a.dia,hora:a.hora,no:linhaAgenda(a,true)})),
+    ...D.contas.map(c=>({c,v:vencimento(c)})).filter(x=>x.v.faltam<=7).map(({c,v})=>({dia:v.dia,no:h("li",{},h("span",{class:"meio"},maiuscula(c.nome),h("small",{class:v.faltam<=1?"alerta":""},quando(v))),c.centavos?h("b",{},din(c.centavos)):null)}))].sort(porHora).slice(0,7);
+  $("proximos").replaceChildren(...(itens.length?itens.map(i=>i.no):[vazio("Nada marcado. Diga à Alexa: “marcar compromisso”.")]));
+  const ab=D.tarefas.filter(t=>!t.feita).reverse();
+  $("tarefasHoje").replaceChildren(...(ab.length?ab.slice(0,6).map(linhaTarefa):[vazio("Nenhuma tarefa. Diga: “anota comprar pão”.")]));
+  const hist=[...D.lanc.map(l=>({em:l.criado_em,t:l.tipo==="gasto"?`Gasto em ${l.categoria}`:`Entrada de ${l.categoria}`,v:valorDe(l)})),...D.agenda.map(a=>({em:a.criado_em,t:`Marcou ${a.titulo}`})),...D.contas.map(c=>({em:c.criada_em,t:`Cadastrou a conta ${c.nome}`})),...D.tarefas.map(t=>({em:t.criada_em,t:`Anotou ${t.texto}`})),...D.tarefas.filter(t=>t.feita_em).map(t=>({em:t.feita_em,t:`Concluiu ${t.texto}`}))].sort((a,b)=>Date.parse(b.em)-Date.parse(a.em)).slice(0,12);
+  $("historico").replaceChildren(...(hist.length?hist.map(x=>h("li",{},h("span",{class:"meio"},x.t,h("small",{},new Intl.DateTimeFormat("pt-BR",{timeZone:FUSO,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(x.em)))),x.v)):[vazio("O que você disser ao Atlas aparece aqui.")]));
+  // Dinheiro
+  const m=mesVisto(),L=D.lanc.filter(l=>l.dia.startsWith(m)),ent=soma(L,"entrada"),gas=soma(L,"gasto");
+  document.querySelectorAll(".nomeMes").forEach(e=>e.textContent=maiuscula(data(m+"-01",{month:"long",year:"numeric"})));
+  const tot=(n,v,c)=>h("div",{},h("span",{class:"fraca pequeno"},n),h("strong",{class:c||""},v));
+  $("totais").replaceChildren(tot("Entrou",din(ent),"entra"),tot("Saiu",din(gas)),tot(ent>=gas?"Sobra":"Falta",din(Math.abs(ent-gas)),ent>=gas?"":"alerta"));
+  grafico(L.filter(l=>l.tipo==="gasto"),m);
+  const cat={};for(const l of L)if(l.tipo==="gasto")cat[l.categoria]=(cat[l.categoria]||0)+l.centavos;
+  const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]),max=cs[0]?.[1]||1;
+  $("categorias").replaceChildren(...(cs.length?cs.map(([n,v])=>{const i=h("i");i.style.width=v/max*100+"%";return h("div",{class:"categoria"},h("p",{},h("span",{},maiuscula(n)),h("span",{},`${din(v)} (${Math.round(v/gas*100)}%)`)),h("div",{class:"trilho"},i))}):[h("p",{class:"vazio"},"Sem gastos neste mês.")]));
+  if(D.limite){const i=h("i",{class:gas>D.limite?"passou":""});i.style.width=Math.min(100,gas/D.limite*100)+"%";$("limite").replaceChildren(h("p",{},gas>D.limite?h("span",{class:"alerta"},`Passou ${din(gas-D.limite)} do limite de ${din(D.limite)}.`):`Faltam ${din(D.limite-gas)} para o limite de ${din(D.limite)}.`),h("div",{class:"trilho"},i))}else $("limite").replaceChildren(h("p",{class:"vazio"},"Sem limite definido."));
+  $("lancamentos").replaceChildren(...(L.length?L.map(l=>h("li",{},h("span",{class:"meio"},maiuscula(l.categoria),h("small",{},nomeDia(l.dia))),valorDe(l),botaoTirar(l.categoria,()=>gravar(sb.from("atlas_lancamentos").delete().eq("id",l.id),"Lançamento apagado")))):[vazio("Nada neste mês. Diga: “gastei vinte reais no mercado”.")]));
+  $("listaCategorias").replaceChildren(...[...new Set(["mercado","comida","transporte","casa","saúde","lazer",...D.lanc.map(l=>l.categoria)])].map(c=>h("option",{value:c})));
+  // Agenda
+  const sel=diaEscolhido?.startsWith(m)?diaEscolhido:(m===m0?h0:m+"-01"),vence={};
+  for(const c of D.contas){const v=vencimento(c);if(v.mes===m||v.mes<m){const d=m+"-"+p2(Math.min(c.dia,diasNoMes(m)));(vence[d]??=[]).push(c)}}
+  const inicio=new Date(m+"-01T12:00:00Z").getUTCDay(),cal=[..."DSTQQSS"].map(d=>h("span",{"aria-hidden":"true"},d));
+  for(let i=0;i<inicio;i++)cal.push(h("span"));
+  for(let i=1;i<=diasNoMes(m);i++){const d=m+"-"+p2(i),na=D.agenda.filter(a=>a.dia===d).length,nc=(vence[d]||[]).length;cal.push(h("button",{class:"dia"+(d===h0?" hoje":""),"aria-pressed":String(d===sel),"aria-label":`${data(d,{day:"numeric",month:"long"})}${na?`, ${na} na agenda`:""}${nc?`, ${nc} conta vencendo`:""}`,onclick(){diaEscolhido=d;desenhar()}},String(i),h("em",{},...Array.from({length:Math.min(na,3)},()=>h("i")),nc?h("i",{class:"conta"}):null)))}
+  $("calendario").replaceChildren(...cal);
+  $("tituloDia").textContent=nomeDia(sel);
+  const doDia=[...D.agenda.filter(a=>a.dia===sel).sort(porHora).map(a=>linhaAgenda(a)),...(vence[sel]||[]).map(c=>h("li",{},h("span",{class:"meio"},`Conta: ${c.nome}`,h("small",{class:"alerta"},"Vencimento")),c.centavos?h("b",{},din(c.centavos)):null))];
+  $("doDia").replaceChildren(...(doDia.length?doDia:[vazio("Nada neste dia.")]));
+  $("formAgenda").dia.value=sel;
+  // Contas e tarefas
+  const co=D.contas.map(c=>({c,v:vencimento(c)})).sort((a,b)=>a.v.faltam-b.v.faltam);
+  $("listaContas").replaceChildren(...(co.length?co.map(({c,v})=>h("li",{},h("span",{class:"meio"},maiuscula(c.nome),h("small",{class:v.faltam<=1?"alerta":""},quando(v)+(c.centavos?`, ${din(c.centavos)}`:""))),v.mes<=m0||v.faltam<=7?h("button",{class:"botao",onclick:(e)=>{e.currentTarget.disabled=true;pagar(c,v)}},"Paguei"):h("span",{class:"entra pequeno"},"Em dia"),botaoTirar(c.nome,()=>gravar(sb.from("atlas_contas").delete().eq("id",c.id),"Conta apagada")))):[vazio("Nenhuma conta. Diga: “a conta de internet vence dia dez”.")]));
+  $("abertas").replaceChildren(...(ab.length?ab.map(linhaTarefa):[vazio("Tudo feito.")]));
+  const fe=D.tarefas.filter(t=>t.feita).sort((a,b)=>Date.parse(b.feita_em||b.criada_em)-Date.parse(a.feita_em||a.criada_em)).slice(0,30);
+  $("feitas").replaceChildren(...(fe.length?fe.map(linhaTarefa):[vazio("As tarefas concluídas ficam aqui.")]));
+  pontos();
+}
+async function pagar(c,v){
+  // Marca como paga só se ninguém marcou antes, para o gasto não entrar duas vezes.
+  try{
+    let q=sb.from("atlas_contas").update({pago_ate:v.mes}).eq("id",c.id);q=c.pago_ate?q.eq("pago_ate",c.pago_ate):q.is("pago_ate",null);
+    const r=await ok(q.select());
+    if(r.length&&c.centavos)await ok(sb.from("atlas_lancamentos").insert({tipo:"gasto",centavos:c.centavos,categoria:c.nome,dia:hoje()}));
+    avisar(c.centavos?"Conta paga e lançada nos gastos":"Conta paga");
+  }catch(e){console.error(e);avisar("Não salvou por completo. Confira a conta e os gastos.")}
+  assinatura="";carregar();
+}
+function grafico(l,m){
+  const n=diasNoMes(m),v=Array(n).fill(0);for(const x of l)v[+x.dia.slice(8)-1]+=x.centavos;
+  const cx=$("grafico");if(!l.length){cx.replaceChildren(h("p",{class:"vazio"},"Os gastos do mês aparecem aqui, dia a dia."));return}
+  const W=Math.max(280,cx.clientWidth||340),H=190,B=22,T=26,max=Math.max(...v),pas=W/n,NS="http://www.w3.org/2000/svg";
+  const s=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+  const svg=s("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Gastos por dia. Maior dia: ${v.indexOf(max)+1}, com ${din(max)}`}),dica=h("div",{class:"dica",hidden:""});
+  svg.append(s("line",{x1:0,x2:W,y1:H-B,y2:H-B,stroke:"#343c6c"}));
+  const mostrar=(i)=>{dica.textContent=`Dia ${i+1}: ${din(v[i])}`;dica.hidden=false;dica.style.left=Math.min(W-62,Math.max(62,(i+.5)*pas))+"px"};
+  v.forEach((x,i)=>{const alt=x/max*(H-B-T),lar=Math.max(3,Math.min(20,pas-2)),x0=i*pas+(pas-lar)/2,y=H-B-alt,r=Math.min(4,lar/2,alt);
+    if(x)svg.append(s("path",{d:`M${x0} ${H-B}V${y+r}Q${x0} ${y} ${x0+r} ${y}H${x0+lar-r}Q${x0+lar} ${y} ${x0+lar} ${y+r}V${H-B}Z`,fill:"#f0b54a"}));
+    if([0,9,19,n-1].includes(i))svg.append(s("text",{x:(i+.5)*pas,y:H-5,fill:"#a9b1dc","font-size":13,"text-anchor":i?(i===n-1?"end":"middle"):"start"},i+1));
+    const a=s("rect",{x:i*pas,y:0,width:pas,height:H,fill:"transparent"});a.addEventListener("pointerenter",()=>mostrar(i));a.addEventListener("click",()=>mostrar(i));svg.append(a)});
+  svg.addEventListener("pointerleave",()=>dica.hidden=true);
+  cx.replaceChildren(svg,dica);
+}
+
+/* ---------- Globo: um ponto para cada registro do mês ---------- */
+let P=[];
+function pontos(){const m=hoje().slice(0,7),r=[];
+  for(const l of D.lanc)if(l.dia.startsWith(m))r.push([l.tipo==="gasto"?"#f0b54a":"#5fcbab",2.5+Math.min(4,Math.log10(l.centavos/100+1))]);
+  for(const a of D.agenda)if(a.dia.startsWith(m))r.push(["#eef0ff",3.5]);
+  for(const t of D.tarefas)if(!t.feita)r.push(["#eef0ff",3]);
+  P=r.slice(0,160).map(([cor,t],i,a)=>{const y=1-2*(i+.5)/a.length,q=Math.sqrt(1-y*y),g=i*2.39996;return{x:Math.cos(g)*q,y,z:Math.sin(g)*q,cor,t}});
+  if(parado)girar(performance.now());
+}
+const cv=$("globo"),cx=cv.getContext("2d"),parado=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function girar(t){
+  if(!parado)requestAnimationFrame(girar);
+  if(tela!=="hoje"||$("app").hidden||document.hidden)return;
+  const d=Math.min(2,devicePixelRatio||1),S=cv.clientWidth;if(!S)return;
+  if(cv.width!==Math.round(S*d))cv.width=cv.height=Math.round(S*d);
+  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,S,S);cx.translate(S/2,S/2);
+  const R=S*.38,a=parado?.6:t/9000,inc=.41;
+  const proj=(x,y,z)=>{const X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a);return[(X*Math.cos(inc)-y*Math.sin(inc))*R,-(X*Math.sin(inc)+y*Math.cos(inc))*R,Z]};
+  const arco=(f,forte)=>{for(let i=0;i<72;i++){const p=proj(...f(i/72*6.2832)),q=proj(...f((i+1)/72*6.2832));cx.globalAlpha=(p[2]>0?.85:.22)*(forte?1:.6);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke()}};
+  cx.lineWidth=1;cx.strokeStyle="#6f7bbd";
+  for(let k=0;k<6;k++){const g=k*Math.PI/6;arco(u=>[Math.cos(u)*Math.cos(g),Math.sin(u),Math.cos(u)*Math.sin(g)])}
+  for(const l of[-.6,.6])arco(u=>[Math.cos(u)*Math.sqrt(1-l*l),l,Math.sin(u)*Math.sqrt(1-l*l)]);
+  cx.lineWidth=2;cx.strokeStyle="#f0b54a";arco(u=>[Math.cos(u),0,Math.sin(u)],true);
+  // Anel e eixo fixos, como num globo de mesa
+  cx.globalAlpha=1;cx.beginPath();cx.arc(0,0,R*1.17,0,6.2832);cx.stroke();
+  cx.beginPath();for(const s of[1,-1]){cx.moveTo(Math.sin(inc)*R*-s,-Math.cos(inc)*R*s);cx.lineTo(Math.sin(inc)*R*-1.24*s,-Math.cos(inc)*R*1.24*s)}cx.stroke();
+  for(const p of P){const[x,y,z]=proj(p.x,p.y,p.z);cx.globalAlpha=z>0?1:.28;cx.fillStyle=p.cor;cx.beginPath();cx.arc(x,y,p.t*(z>0?1:.7),0,6.2832);cx.fill()}
+  cx.globalAlpha=1;
+}
+
+/* ---------- Ações ---------- */
+function ir(t){tela=t;document.querySelectorAll(".tela").forEach(e=>e.hidden=e.id!==t);document.querySelectorAll("nav button").forEach(b=>b.dataset.tela===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));scrollTo(0,0);desenhar()}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ir(b.dataset.tela)});
+document.querySelectorAll("[data-mes]").forEach(b=>b.addEventListener("click",()=>{deslocamento+=Number(b.dataset.mes);desenhar()}));
+function form(id,fazer){$(id).addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=f.querySelector(".acao");b.disabled=true;try{if(await fazer(f))f.reset()}finally{b.disabled=false;$("formLancamento").dia.value||=hoje();$("formAgenda").dia.value||=hoje()}})}
+const valorRuim=()=>{avisar("Não entendi o valor. Use, por exemplo, 45,50.");return false};
+form("formLancamento",f=>{const c=centavos(f.valor.value);return c?gravar(sb.from("atlas_lancamentos").insert({tipo:f.tipo.value,centavos:c,categoria:f.categoria.value.trim().toLowerCase()||"outros",dia:f.dia.value}),"Lançamento adicionado"):valorRuim()});
+form("formLimite",f=>{const c=centavos(f.valor.value);return c?gravar(sb.from("atlas_config").update({limite_centavos:c}).eq("id",1),"Limite salvo"):valorRuim()});
+form("formAgenda",async f=>{const d=f.dia.value;const r=await gravar(sb.from("atlas_agenda").insert({titulo:f.titulo.value.trim(),dia:d,hora:f.hora.value||null}),"Compromisso marcado");if(r){diaEscolhido=d;const[a,b]=d.split("-").map(Number),[x,y]=hoje().split("-").map(Number);deslocamento=(a-x)*12+b-y;desenhar()}return r});
+form("formConta",f=>{const nome=f.nome.value.trim().toLowerCase(),dia=Number(f.dia.value),t=f.valor.value.trim(),c=t?centavos(t):null;if(t&&!c)return valorRuim();if(D.contas.some(x=>x.nome===nome)){avisar("Já existe uma conta com esse nome.");return false}const h0=hoje(),m=h0.slice(0,7);return gravar(sb.from("atlas_contas").insert({nome,dia,centavos:c,pago_ate:Math.min(dia,diasNoMes(m))<Number(h0.slice(8))?m:null}),"Conta adicionada")});
+form("formTarefa",f=>gravar(sb.from("atlas_tarefas").insert({texto:f.texto.value.trim()}),"Tarefa anotada"));
+
+// Mesma lógica que responde na Alexa.
+const ATLAS=(()=>{
+// Lógica do Atlas: recebe o pedido da Alexa e devolve a fala. Sem API paga.
+const FUSO = "America/Sao_Paulo";
+const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const conta = (n, um, varios) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+const juntar = (itens, max = 5) =>
+  itens.slice(0, max).join("; ") + (itens.length > max ? `; e mais ${itens.length - max}` : "");
+
+function dinheiro(centavos) {
+  const v = Math.abs(centavos), r = Math.floor(v / 100), c = v % 100;
+  const partes = [];
+  if (r || !c) partes.push(conta(r, "real", "reais"));
+  if (c) partes.push(conta(c, "centavo", "centavos"));
+  return partes.join(" e ");
+}
+
+function falar(texto, sessao = {}, fim = false) {
+  const response = { outputSpeech: { type: "PlainText", text: texto }, shouldEndSession: fim };
+  if (!fim) response.reprompt = { outputSpeech: { type: "PlainText", text: "Pode falar. Se terminou, diga parar." } };
+  return { version: "1.0", sessionAttributes: sessao, response };
+}
+
+// ---- Datas (sempre no horário de Brasília) ----
+const hojeEm = (agora) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" }).format(agora);
+const diasNoMes = (mes) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); };
+const mesSeguinte = (mes) => { const [a, m] = mes.split("-").map(Number); return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`; };
+const nomeMes = (mes) => new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(`${mes}-01T12:00:00Z`));
+
+function vencimento(c, hoje) {
+  const atual = hoje.slice(0, 7);
+  const mes = c.pago_ate && c.pago_ate >= atual ? mesSeguinte(c.pago_ate) : atual;
+  const dia = Math.min(c.dia, diasNoMes(mes));
+  const data = `${mes}-${String(dia).padStart(2, "0")}`;
+  return { mes, dia, faltam: Math.round((Date.parse(data) - Date.parse(hoje)) / 86400000) };
+}
+
+function quando({ dia, mes, faltam }) {
+  if (faltam < 0) return `venceu dia ${dia}`;
+  if (faltam === 0) return "vence hoje";
+  if (faltam === 1) return "vence amanhã";
+  return `vence dia ${dia} de ${nomeMes(mes)}`;
+}
+
+function saudacao(agora) {
+  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: FUSO }).format(agora));
+  return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+// ---- Agenda ----
+const maisDias = (dia, n) => new Date(Date.parse(dia) + n * 86400000).toISOString().slice(0, 10);
+const falaHora = (h) => { const [a, m] = h.split(":").map(Number); return `às ${conta(a, "hora", "horas")}${m ? ` e ${m}` : ""}`; };
+function falaDia(dia, hoje) {
+  if (dia === hoje) return "hoje";
+  if (dia === maisDias(hoje, 1)) return "amanhã";
+  return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dia}T12:00:00Z`));
+}
+const compromisso = (c) => c.titulo + (c.hora ? ` ${falaHora(c.hora)}` : "");
+function perguntar(intent, slot, texto, sessao) {
+  const r = falar(texto, sessao);
+  r.response.directives = [{ type: "Dialog.ElicitSlot", slotToElicit: slot, updatedIntent: intent }];
+  return r;
+}
+
+async function resumo(db, agora) {
+  const hoje = hojeEm(agora);
+  const [tarefas, contas, agenda] = await Promise.all([db.abertas(), db.contas(), db.agenda(hoje, hoje)]);
+  const data = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO }).format(agora);
+  const t = tarefas.length
+    ? `Você tem ${conta(tarefas.length, "tarefa pendente", "tarefas pendentes")}: ${juntar(tarefas.map((x) => x.texto))}.`
+    : "Você não tem tarefas pendentes.";
+  const perto = contas.map((c) => ({ c, v: vencimento(c, hoje) })).filter((x) => x.v.faltam <= 3);
+  const k = perto.length ? ` Atenção às contas: ${juntar(perto.map((x) => `${x.c.nome} ${quando(x.v)}`))}.` : "";
+  const a = agenda.length ? `Na agenda: ${juntar(agenda.map(compromisso))}. ` : "";
+  return `${saudacao(agora)}! Hoje é ${data}. ${a}${t}${k}`;
+}
+
+// ---- Leitura do que a pessoa falou ----
+function texto(intent, nome) {
+  const s = intent.slots?.[nome];
+  const achado = s?.resolutions?.resolutionsPerAuthority?.find((r) => r.status?.code === "ER_SUCCESS_MATCH");
+  return (achado?.values?.[0]?.value?.name ?? s?.value ?? "").trim().toLowerCase();
+}
+function numero(intent, nome) {
+  const v = intent.slots?.[nome]?.value;
+  return v && /^\d+$/.test(v) ? Number(v) : null;
+}
+function valor(intent) {
+  const r = numero(intent, "valor"), c = numero(intent, "centavos") ?? 0;
+  if (r === null || c > 99 || r > 10000000) return null;
+  return r * 100 + c || null;
+}
+
+// ---- Comandos ----
+const soma = (l, tipo, cat) => l.filter((x) => x.tipo === tipo && (!cat || norm(x.categoria) === norm(cat))).reduce((s, x) => s + Number(x.centavos), 0);
+
+async function executar(intent, db, sessao, agora) {
+  const hoje = hojeEm(agora), mes = hoje.slice(0, 7), inicio = `${mes}-01`;
+  const diga = (t) => falar(t, sessao);
+
+  switch (intent.name) {
+    case "ResumoIntent":
+      return diga(await resumo(db, agora));
+
+    // Tarefas
+    case "ListarIntent": {
+      const t = await db.abertas();
+      return diga(t.length ? `Você tem ${conta(t.length, "tarefa pendente", "tarefas pendentes")}: ${juntar(t.map((x) => x.texto))}.` : "Nenhuma tarefa pendente.");
+    }
+    case "AnotarIntent": {
+      const t = (intent.slots?.tarefa?.value ?? "").trim().slice(0, 300);
+      if (!t) return diga("O que eu devo anotar? Diga: anota, e a tarefa.");
+      await db.criar(t);
+      return diga(`Anotado: ${t}. Mais alguma coisa?`);
+    }
+    case "ConcluirIntent": {
+      const alvo = norm(intent.slots?.tarefa?.value ?? "");
+      if (!alvo) return diga("Qual tarefa você terminou? Diga: terminei, e a tarefa.");
+      const t = await db.abertas();
+      const exata = t.find((x) => norm(x.texto) === alvo);
+      const achadas = exata ? [exata] : t.filter((x) => norm(x.texto).includes(alvo));
+      if (!achadas.length) return diga(`Não achei nenhuma tarefa com ${alvo}.`);
+      if (achadas.length > 1) return diga(`Achei mais de uma: ${juntar(achadas.map((x) => x.texto))}. Diga o nome completo.`);
+      await db.concluir(achadas[0].id);
+      return diga(`Feito! Concluí: ${achadas[0].texto}. Mais alguma coisa?`);
+    }
+
+    // Agenda
+    case "AgendarIntent": {
+      const titulo = (intent.slots?.titulo?.value ?? "").trim().slice(0, 200);
+      const dia = intent.slots?.data?.value ?? "", hora = intent.slots?.hora?.value ?? "";
+      if (!titulo) return perguntar(intent, "titulo", "O que eu marco na agenda?", sessao);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return perguntar(intent, "data", `Para que dia é ${titulo}? Pode dizer o horário também.`, sessao);
+      if (dia < hoje) return perguntar(intent, "data", "Esse dia já passou. Qual é o dia certo?", sessao);
+      const h = /^\d{2}:\d{2}$/.test(hora) ? hora : null;
+      await db.agendar({ titulo, dia, hora: h });
+      return diga(`Marcado: ${titulo}, ${falaDia(dia, hoje)}${h ? ` ${falaHora(h)}` : ""}. Mais alguma coisa?`);
+    }
+    case "ListarAgendaIntent": {
+      const v = intent.slots?.data?.value ?? "", um = /^\d{4}-\d{2}-\d{2}$/.test(v);
+      const l = await db.agenda(um ? v : hoje, um ? v : maisDias(hoje, 30));
+      if (!l.length) return diga(um ? `Você não tem nada marcado ${falaDia(v, hoje)}.` : "Você não tem compromissos nos próximos trinta dias.");
+      return diga(um ? `Na agenda, ${falaDia(v, hoje)}: ${juntar(l.map(compromisso))}.` : `Seus próximos compromissos: ${juntar(l.map((c) => `${falaDia(c.dia, hoje)}, ${compromisso(c)}`))}.`);
+    }
+    case "DesmarcarIntent": {
+      const alvo = norm(intent.slots?.titulo?.value ?? "");
+      if (!alvo) return diga("Qual compromisso eu desmarco? Diga: desmarca, e o nome.");
+      const l = (await db.agenda(hoje, maisDias(hoje, 3650))).filter((c) => norm(c.titulo).includes(alvo));
+      if (!l.length) return diga(`Não achei ${alvo} na sua agenda.`);
+      if (l.length > 1 && l.some((c) => norm(c.titulo) !== norm(l[0].titulo))) return diga(`Achei mais de um: ${juntar(l.map((c) => c.titulo))}. Diga o nome completo.`);
+      await db.desmarcar(l[0].id);
+      return diga(`Desmarquei ${l[0].titulo}, de ${falaDia(l[0].dia, hoje)}.`);
+    }
+
+    // Dinheiro
+    case "GastoIntent":
+    case "EntradaIntent": {
+      const gasto = intent.name === "GastoIntent", v = valor(intent);
+      if (!v) return diga(gasto ? "Não entendi o valor. Diga, por exemplo: gastei vinte reais no mercado." : "Não entendi o valor. Diga, por exemplo: recebi cem reais do cliente.");
+      const cat = (texto(intent, gasto ? "categoria" : "origem") || "outros").slice(0, 80);
+      await db.lancar({ tipo: gasto ? "gasto" : "entrada", centavos: v, categoria: cat, dia: hoje });
+      let extra = "";
+      if (gasto) {
+        const cfg = await db.config();
+        if (cfg.limite_centavos && soma(await db.lancamentos(inicio, hoje), "gasto") > Number(cfg.limite_centavos)) extra = " Atenção: você passou do limite do mês.";
+      }
+      return diga(`${gasto ? "Gasto" : "Entrada"} de ${dinheiro(v)} em ${cat}, ${gasto ? "anotado" : "anotada"}.${extra} Mais alguma coisa?`);
+    }
+    case "GastosMesIntent":
+    case "GastosHojeIntent": {
+      const noDia = intent.name === "GastosHojeIntent", cat = texto(intent, "categoria");
+      const l = await db.lancamentos(noDia ? hoje : inicio, hoje), total = soma(l, "gasto", cat);
+      const periodo = noDia ? "hoje" : "este mês", onde = cat ? ` em ${cat}` : "";
+      if (!total) return diga(`Você não tem gastos${onde} ${periodo}.`);
+      let maiores = "";
+      if (!cat) {
+        const por = {};
+        for (const x of l) if (x.tipo === "gasto") por[x.categoria] = (por[x.categoria] ?? 0) + Number(x.centavos);
+        maiores = " Os maiores: " + Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c, v]) => `${c}, ${dinheiro(v)}`).join("; ") + ".";
+      }
+      return diga(`Você gastou ${dinheiro(total)}${onde} ${periodo}.${maiores}`);
+    }
+    case "SaldoIntent": {
+      const l = await db.lancamentos(inicio, hoje), e = soma(l, "entrada"), g = soma(l, "gasto");
+      return diga(`Este mês entraram ${dinheiro(e)} e saíram ${dinheiro(g)}. ${e >= g ? "Sobram" : "Faltam"} ${dinheiro(e - g)}.`);
+    }
+    case "DesfazerIntent": {
+      const u = await db.ultimo();
+      if (!u) return diga("Não há lançamentos para apagar.");
+      await db.apagar(u.id);
+      return diga(`Apaguei: ${u.tipo} de ${dinheiro(Number(u.centavos))} em ${u.categoria}.`);
+    }
+    case "LimiteIntent": {
+      const v = valor(intent);
+      if (!v) return diga("Não entendi o valor. Diga: meu limite é mil reais.");
+      await db.salvarConfig({ limite_centavos: v });
+      return diga(`Certo, seu limite é de ${dinheiro(v)} por mês.`);
+    }
+    case "QuantoFaltaIntent": {
+      const cfg = await db.config();
+      if (!cfg.limite_centavos) return diga("Você ainda não tem limite. Diga: meu limite é mil reais.");
+      const resta = Number(cfg.limite_centavos) - soma(await db.lancamentos(inicio, hoje), "gasto");
+      return diga(resta >= 0 ? `Você ainda pode gastar ${dinheiro(resta)} este mês.` : `Você passou ${dinheiro(resta)} do limite.`);
+    }
+
+    // Contas
+    case "NovaContaIntent": {
+      const nome = texto(intent, "conta").slice(0, 80), dia = numero(intent, "dia");
+      if (!nome || !dia || dia > 31) return diga("Não entendi. Diga, por exemplo: a conta de internet vence dia dez.");
+      const velha = (await db.contas()).find((c) => norm(c.nome) === norm(nome));
+      const v = valor(intent) ?? velha?.centavos ?? null;
+      // Se o dia já passou neste mês, começa a valer no mês que vem.
+      const pago = velha?.pago_ate ?? (Math.min(dia, diasNoMes(mes)) < Number(hoje.slice(8)) ? mes : null);
+      await db.salvarConta({ nome: velha?.nome ?? nome, dia, centavos: v, pago_ate: pago });
+      return diga(`Anotado: ${nome} vence todo dia ${dia}. Aviso três dias antes, no seu resumo.`);
+    }
+    case "ListarContasIntent": {
+      const c = (await db.contas()).map((x) => ({ x, v: vencimento(x, hoje) })).sort((a, b) => a.v.faltam - b.v.faltam);
+      return diga(c.length ? `Suas contas: ${juntar(c.map(({ x, v }) => `${x.nome} ${quando(v)}${x.centavos ? `, ${dinheiro(Number(x.centavos))}` : ""}`))}.` : "Você não tem contas cadastradas.");
+    }
+    case "PagarContaIntent":
+    case "RemoverContaIntent": {
+      const nome = texto(intent, "conta");
+      const c = (await db.contas()).find((x) => norm(x.nome) === norm(nome));
+      if (!c) return diga(nome ? `Não achei a conta ${nome}.` : "Não entendi qual conta.");
+      if (intent.name === "RemoverContaIntent") {
+        await db.removerConta(c.id);
+        return diga(`Removi a conta ${c.nome}.`);
+      }
+      const v = vencimento(c, hoje);
+      if (c.pago_ate && c.pago_ate >= mes && v.faltam > 7) return diga(`A conta ${c.nome} já está em dia. A próxima ${quando(v)}.`);
+      if (c.centavos) await db.lancar({ tipo: "gasto", centavos: Number(c.centavos), categoria: c.nome, dia: hoje });
+      await db.salvarConta({ nome: c.nome, dia: c.dia, centavos: c.centavos, pago_ate: v.mes });
+      return diga(`Boa! ${c.nome}, de ${nomeMes(v.mes)}, marcada como paga${c.centavos ? ", e o valor entrou nos seus gastos" : ""}.`);
+    }
+
+    case "AMAZON.HelpIntent":
+      return diga("Você pode dizer: anota comprar pão; gastei vinte reais no mercado; recebi cem reais do cliente; quanto gastei este mês; a conta de internet vence dia dez; marcar compromisso; minha agenda; ou, resumo do dia.");
+    case "AMAZON.StopIntent":
+    case "AMAZON.CancelIntent":
+    case "AMAZON.NavigateHomeIntent":
+      return falar("Até mais!", {}, true);
+    default:
+      return diga("Essa eu ainda não sei fazer. Diga ajuda para ouvir as opções.");
+  }
+}
+
+async function responder(pedido, db, agora = new Date()) {
+  const req = pedido.request, sessao = pedido.session?.attributes ?? {};
+  if (req.type === "SessionEndedRequest") return { version: "1.0", response: {} };
+  if (req.type === "LaunchRequest") return falar(`${await resumo(db, agora)} O que você precisa?`);
+  if (req.type !== "IntentRequest") return falar("Não entendi. Pode repetir?", sessao);
+  return executar(req.intent, db, sessao, agora);
+}
+
+const naoAutorizada = () => falar("Conexão feita! Só falta liberar esta skill. Avise o Claude que o Atlas respondeu.", {}, true);
+const falha = () => falar("Tive um problema para acessar o banco. Tente de novo daqui a pouco.", {}, true);
+
+return{executar};
+})();
+/* ---------- Conversa: entende frases em português sem IA paga ---------- */
+const SIN={"CATEGORIA": {"mercado": ["supermercado", "compras", "feira"], "comida": ["lanche", "restaurante", "pizza", "almoço", "janta", "padaria", "delivery"], "transporte": ["gasolina", "combustível", "posto", "uber", "ônibus", "carro"], "casa": ["aluguel", "móveis", "limpeza"], "saúde": ["farmácia", "remédio", "médico", "dentista"], "lazer": ["cinema", "festa", "bar", "cerveja", "jogo", "jogos", "viagem"], "roupa": ["roupas", "tênis", "calçado"], "estudo": ["curso", "faculdade", "escola", "livro", "livros"], "trabalho": ["ferramentas", "domínio", "hospedagem", "anúncio"], "assinaturas": ["assinatura", "streaming"], "presente": ["presentes"], "outros": ["outra coisa"]}, "ORIGEM": {"cliente": ["clientes"], "site": ["sites", "projeto"], "salário": ["trabalho"], "freela": ["bico"], "pix": ["transferência"], "venda": ["vendas"], "presente": ["mesada"], "outros": []}, "CONTA": {"internet": ["wi-fi"], "luz": ["energia"], "água": [], "celular": ["telefone", "plano do celular"], "cartão": ["cartão de crédito", "fatura"], "aluguel": [], "gás": [], "faculdade": ["mensalidade", "escola"], "academia": [], "streaming": [], "seguro": [], "empréstimo": ["financiamento"], "imposto": ["MEI"]}};
+const semAcento=(s)=>[...s].map(c=>{const b=c.normalize("NFD")[0];return b.length===c.length?b:c}).join("").toLowerCase();
+const NUM={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+// Troca números por extenso por algarismos: "quarenta e cinco" vira "45".
+function algarismos(t,soComSinal){
+  t=t.replace(/\b(\d{1,3}) mil\b/gi,(_,a)=>String(a*1000));
+  const w=t.split(/\s+/),r=[];const v=(x)=>{const k=semAcento(x||"");return k==="mil"?1000:NUM[k]};
+  for(let i=0;i<w.length;){
+    if(v(w[i])==null){r.push(w[i++]);continue}
+    let j=i,total=0,parte=0,ult=Infinity;
+    while(j<w.length){let k=j;if(j>i){if(semAcento(w[j])==="e"&&v(w[j+1])!=null)k=j+1;else if(semAcento(w[j])!=="mil")break}
+      const n=v(w[k]);if(n===1000){if(total)break;total=(parte||1)*1000;parte=0;ult=1000}else{if(n>=ult||(ult<20)||(ult<100&&n>9))break;parte+=n;ult=n}j=k+1}
+    if(j===i){r.push(w[i++]);continue}
+    const antes=semAcento(w[i-1]||""),dep=semAcento(w[j]||""),n=total+parte;
+    const sinal=/^(dia|as|a)$/.test(antes)||/^(hora|horas|reais|real|centavos|da|de)$/.test(dep)&&!(dep==="de"&&!mesDe(w[j+1]));
+    if((soComSinal&&!sinal)||(n<3&&j===i+1&&!sinal)){r.push(...w.slice(i,j))}else r.push(String(n));
+    i=j;
+  }
+  return r.join(" ").replace(/\b(\d+000) e (\d{3})\b/g,(_,a,b)=>String(Number(a)+Number(b)));
+}
+const MESES=["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const mesDe=(s)=>MESES.indexOf(semAcento(s||"").replace(/[^a-z]/g,""))+1;
+const SEMANA=["domingo","segunda","terca","quarta","quinta","sexta","sabado"];
+function acharDinheiro(t){
+  const m=/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,](\d{1,2})(?!\d))?(?:\s*(?:reais|real|contos?|pilas?)\b)?(?:\s+e\s+(\d{1,2})(?:\s+centavos)?(?!\d))?/i.exec(t);
+  if(!m)return null;
+  const c=m[2]?m[2].padEnd(2,"0"):m[3];
+  return{reais:m[1].replace(/\./g,""),centavos:c||null,fim:m.index+m[0].length,resto:t.slice(m.index+m[0].length).trim()};
+}
+// Tira dia e hora da frase e devolve o que sobrou como título.
+function acharQuando(t){
+  const h0=hoje();let n=semAcento(t),data_=null,hora_=null;
+  const tira=(m)=>{t=(t.slice(0,m.index)+" "+t.slice(m.index+m[0].length));n=semAcento(t)};
+  let m;
+  if((m=/\b(?:as|a|para as|pras)?\s*\b(\d{1,2})(?::|h| horas? e | e )(\d{2}|meia)\b\s*(?:h\b|horas?\b|min\w*\b)?\s*(?:d[ae] (manha|tarde|noite|madrugada))?/.exec(n))||(m=/\b(?:as|para as|pras)\s+(\d{1,2})\b()\s*(?:h\b|horas?\b)?\s*(?:d[ae] (manha|tarde|noite|madrugada))?/.exec(n))||(m=/\b(\d{1,2})\s*(?:h|horas?)\b()\s*(?:d[ae] (manha|tarde|noite|madrugada))?/.exec(n))||(m=/(?:\bao )?\b(meio[- ]dia)\b()/.exec(n))){
+    let a=m[1].startsWith("meio")?12:Number(m[1]);const b=m[2]==="meia"?30:Number(m[2]||0);if(/tarde|noite/.test(m[3]||"")&&a<12)a+=12;
+    if(a<24&&b<60){hora_=p2(a)+":"+p2(b);tira(m)}
+  }
+  const prox=(d,mm,aa)=>{let y=aa?(aa<100?2000+aa:aa):Number(h0.slice(0,4)),x=y+"-"+p2(mm)+"-"+p2(d);if(mm<1||mm>12||d<1||d>diasNoMes(y+"-"+p2(mm)))return null;if(!aa&&x<h0){y++;if(d>diasNoMes(y+"-"+p2(mm)))return null;x=y+"-"+p2(mm)+"-"+p2(d)}return x};
+  const P="(?:\\b(?:para|pra|no|na|em|de)\\s+)?(?:\\b[oa]\\s+)?";
+  if(m=new RegExp(P+"\\bdepois de amanha\\b").exec(n)){data_=mais(h0,2);tira(m)}
+  else if(m=new RegExp(P+"\\bamanha\\b").exec(n)){data_=mais(h0,1);tira(m)}
+  else if(m=new RegExp(P+"\\bhoje\\b").exec(n)){data_=h0;tira(m)}
+  else if(m=new RegExp(P+"(?:dia\\s+)?\\b(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b").exec(n)){data_=prox(+m[1],+m[2],m[3]&&+m[3]);tira(m)}
+  else if(m=new RegExp(P+"(?:dia\\s+)?\\b(\\d{1,2}|primeiro) de ("+MESES.join("|")+")(?: de (\\d{4}))?\\b").exec(n)){data_=prox(m[1]==="primeiro"?1:+m[1],mesDe(m[2]),m[3]&&+m[3]);tira(m)}
+  else if(m=new RegExp(P+"\\bdia (\\d{1,2}|primeiro)\\b").exec(n)){const d=m[1]==="primeiro"?1:+m[1];let mm=h0.slice(0,7);if(d<Number(h0.slice(8)))mm=somaMes(mm,1);for(let i=0;i<3&&d>diasNoMes(mm);i++)mm=somaMes(mm,1);if(d>=1&&d<=diasNoMes(mm))data_=mm+"-"+p2(d);tira(m)}
+  else if(m=new RegExp(P+"(?:proxim[ao]\\s+)?\\b("+SEMANA.join("|")+")(?:[- ]feira)?\\b(?:\\s+que vem)?").exec(n)){const a=SEMANA.indexOf(m[1]),b=new Date(h0+"T12:00:00Z").getUTCDay();data_=mais(h0,(a-b+7)%7||7);tira(m)}
+  return{dia:data_,hora:hora_,resto:t.replace(/\s+/g," ").replace(/^[\s,.-]+|[\s,.-]+$/g,"").replace(/\s+(para|pra|às|as|no|na|em|de|do|da)$/i,"").trim()};
+}
+const canonico=(tipo,v)=>{const k=semAcento(v);for(const[n,s]of Object.entries(SIN[tipo]||{}))if([n,...s].some(x=>semAcento(x)===k))return n;return v.toLowerCase()};
+const limpa=(s)=>(s||"").trim().replace(/^(?:o|a|os|as|um|uma|meu|minha)\s+/i,"").replace(/\s+(?:hoje|agora|est[ea] m[eê]s|nesse m[eê]s|neste m[eê]s|esse m[eê]s)$/i,"").trim();
+
+function entender(bruto){
+  let o=bruto.normalize("NFC").trim().replace(/\s+/g," ").replace(/[?!.;]+$/,"").replace(/^(?:(?:oi|ei|ok|alexa|atlas|por favor)[, ]+)+(?=\S)/i,"").trim();
+  const I=(name,s={})=>({name:name+"Intent",slots:Object.fromEntries(Object.entries(s).filter(([,v])=>v!=null&&v!=="").map(([k,v])=>[k,{value:String(v)}]))});
+  let m;const n=semAcento(o),corta=(m,i=1)=>{const x=m[i],p=m.index+m[0].lastIndexOf(x);return o.slice(p,p+x.length).trim()};
+  const d=algarismos(o),nd=semAcento(d);
+  if(/^(ajuda|me ajuda|o que voce (faz|sabe)|comandos)/.test(n))return I("AMAZON.Help");
+  if(/^(obrigad|valeu|brigad)/.test(n))return{fala:"De nada!"};
+  if(/^(cancelar?|parar?|deixa|esquece|nada|tchau)$/.test(n))return{fala:"Tudo bem."};
+  // Dinheiro
+  if(/quanto.*(posso gastar|falta.*limite)/.test(n))return I("QuantoFalta");
+  if(/quanto.*(gastei|gasto|gastamos)|(meus|quais).*gastos/.test(n)){m=/(?:gastei|gasto|gastos)(?: hoje| (?:n?esse|n?este) mes)? (?:com|em|no|na|de) (.+)$/.exec(n);let c=m?limpa(corta(m)):"";if(/^(dezembro|mes|hoje|este mes|esse mes)$/.test(semAcento(c)))c="";return I(/\bhoje\b/.test(n)?"GastosHoje":"GastosMes",{categoria:c&&canonico("CATEGORIA",c)})}
+  if(/\bsaldo\b|quanto (eu )?(sobrou|entrou|recebi|tenho|ganhei)/.test(n))return I("Saldo");
+  if(/\blimite\b/.test(n)){const v=acharDinheiro(d);return v?I("Limite",{valor:v.reais,centavos:v.centavos}):I("QuantoFalta")}
+  if(/^(desfaz|desfazer)|(apaga|apagar|cancela|cancelar|remove|exclui)\w* .*ultim[oa] (gasto|lancamento|entrada|registro)/.test(n)){tipoUltimo=/ultimo gasto/.test(n)?"gasto":/ultima entrada/.test(n)?"entrada":null;return I("Desfazer")}
+  // Contas
+  if(m=/\bconta (?:de |da |do )?(.+?)(?: de ((?:r\$ ?)?\d[\d.,]*)(?: reais)?)? (?:vence|e|cai)(?: todo)?(?: no| em)? dia (\d{1,2})\b/.exec(nd)){const p=m.index+m[0].indexOf(m[1]);const v=m[2]?acharDinheiro(m[2]):null;return I("NovaConta",{conta:canonico("CONTA",d.slice(p,p+m[1].length)),dia:m[3],valor:v?.reais,centavos:v?.centavos})}
+  if(m=/^(?:remov\w+|apag\w+|exclu\w+|tira\w*) (?:a )?conta (?:de |da |do )?(.+)$/.exec(n))return I("RemoverConta",{conta:canonico("CONTA",corta(m))});
+  if((m=/^(?:ja )?(?:paguei|quitei) (?:a |o )?(?:conta (?:de |da |do )?|fatura (?:de |da |do )?)?(.+)$/.exec(n))&&!/\d/.test(nd))return I("PagarConta",{conta:canonico("CONTA",limpa(corta(m)))});
+  if(/\bcontas\b/.test(n))return I("ListarContas");
+  // Lançamentos
+  if(/^(?:eu )?(?:gastei|paguei|comprei|gasto|gasta)\b/.test(n)){const v=acharDinheiro(d);let c=v?v.resto:"";const antes=v?/^(?:eu )?(?:gastei|paguei|comprei|gasto|gasta)\s+(.+?)\s+(?:por|de|a)\s+(?:r\$)?$/i.exec(d.slice(0,d.length-(v.resto.length)).replace(/(?:r\$\s*)?\d[\s\S]*$/i,"").trimEnd()+" "):null;
+    if(!c){const x=/^(?:eu )?(?:gastei|paguei|comprei)\s+(.+?)\s+(?:por|de)$/i.exec(d.slice(0,d.search(/(?:r\$\s*)?\d/i)).trim());if(x)c=x[1]}
+    c=limpa(c.replace(/^(?:reais\s+)?(?:com|em|no|na|nos|nas|de|do|da|pra|para)\s+/i,""));return I("Gasto",{valor:v?.reais,centavos:v?.centavos,categoria:c&&canonico("CATEGORIA",c)})}
+  if(/^(?:eu )?(?:recebi|ganhei|entrou|entraram)\b/.test(n)){const v=acharDinheiro(d);const c=v?limpa(v.resto.replace(/^(?:de|do|da|dos|das|com|pelo|pela|por)\s+/i,"")):"";return I("Entrada",{valor:v?.reais,centavos:v?.centavos,origem:c&&canonico("ORIGEM",c)})}
+  // Agenda
+  if(m=/^(?:desmarc\w+|cancel\w+) (?:o |a )?(?:meu |minha )?(?:compromisso (?:de |do |da )?)?(.+)$/.exec(n))return I("Desmarcar",{titulo:corta(m)});
+  const da=algarismos(o,true),na=semAcento(da);
+  if(m=/^(?:marcar?|marque|agendar?|agende|(?:novo|nova|adiciona\w*|coloc\w+|poe|bota|anota)(?= (?:um |uma )?(?:compromisso|na (?:minha )?agenda)))\b(?!s)(.*)$/.exec(na)){const q=acharQuando(da.slice(da.length-m[1].length).replace(/^\s*(?:(?:um|uma|o|a)\s+)?(?:novo\s+)?compromisso\b\s*(?:de\s+|:\s*)?/i,"").replace(/\s*\bna (?:minha )?agenda\b\s*/i," ").trim());return I("Agendar",{titulo:q.resto.replace(/^(?:um|uma|o|a)\s+/i,""),data:q.dia,hora:q.hora})}
+  if(/\bagenda\b|\bcompromissos?\b/.test(n)||(/o que (?:eu )?(?:tenho|tem)\b/.test(n)&&!/fazer|tarefa/.test(n)))return I("ListarAgenda",{data:acharQuando(da).dia});
+  // Tarefas
+  if(/^(?:minhas |quais (?:sao )?(?:as )?(?:minhas )?|listar? |ver )?(?:as )?(?:minhas )?tarefas$|o que (?:eu )?(?:tenho|falta).*fazer|tarefas pendentes/.test(n))return I("Listar");
+  if(m=/^(?:anotar?|anote|adicionar?|adicione|(?:me )?lembr\w+(?: me)?|nova tarefa|criar? tarefa|tarefa)\b[:,]?\s*(?:a tarefa |de |que |para eu |pra )?(.*)$/.exec(n))return I("Anotar",{tarefa:m[1]?corta(m):""});
+  if(m=/^(?:terminei|conclui\w*|finalizei|ja fiz|fiz|feito)\b[:,]?\s*(?:a tarefa |de )?(.*)$/.exec(n))return I("Concluir",{tarefa:m[1]?corta(m):""});
+  if(/^(resumo|bom dia|boa tarde|boa noite|oi|ola|e ai|como (esta|ta))/.test(n))return I("Resumo");
+  return null;
+}
+const dbPainel={
+  abertas:async()=>D.tarefas.filter(t=>!t.feita).reverse(),
+  criar:(texto)=>ok(sb.from("atlas_tarefas").insert({texto})),
+  concluir:(id)=>ok(sb.from("atlas_tarefas").update({feita:true,feita_em:new Date().toISOString()}).eq("id",id)),
+  config:async()=>({limite_centavos:D.limite}),
+  salvarConfig:(c)=>ok(sb.from("atlas_config").update(c).eq("id",1)),
+  async lancar(l){await ok(sb.from("atlas_lancamentos").insert(l));await carregar()},
+  lancamentos:async(de,ate)=>D.lanc.filter(l=>l.dia>=de&&l.dia<=ate),
+  ultimo:async()=>D.lanc.filter(l=>!tipoUltimo||l.tipo===tipoUltimo).reduce((a,b)=>!a||b.id>a.id?b:a,null),
+  apagar:(id)=>ok(sb.from("atlas_lancamentos").delete().eq("id",id)),
+  contas:async()=>D.contas,
+  salvarConta:(c)=>D.contas.some(x=>x.nome===c.nome)?ok(sb.from("atlas_contas").update(c).eq("nome",c.nome)):ok(sb.from("atlas_contas").insert(c)),
+  removerConta:(id)=>ok(sb.from("atlas_contas").delete().eq("id",id)),
+  agenda:async(de,ate)=>D.agenda.filter(a=>a.dia>=de&&a.dia<=ate).sort(porHora),
+  agendar:(c)=>ok(sb.from("atlas_agenda").insert(c)),
+  desmarcar:(id)=>ok(sb.from("atlas_agenda").delete().eq("id",id)),
+};
+let pendente=null,tipoUltimo=null;
+async function perguntarAtlas(frase){
+  let i;
+  if(pendente&&!/^(cancelar?|parar?|deixa|esquece)\b/i.test(semAcento(frase.trim()))){
+    i=pendente.intent;const q=acharQuando(algarismos(frase,true));
+    if(pendente.slot==="titulo"){i.slots.titulo={value:q.resto||frase.trim()};if(q.dia)i.slots.data={value:q.dia};if(q.hora)i.slots.hora={value:q.hora}}
+    else{if(q.dia)i.slots.data={value:q.dia};else{const outra=entender(frase);if(outra)i=outra;else delete i.slots.data}if(q.hora&&i===pendente.intent)i.slots.hora={value:q.hora}}
+  }else i=entender(frase);
+  pendente=null;
+  if(!i)return"Essa eu não entendi. Tente, por exemplo: “gastei 45 no mercado”, “marcar dentista amanhã às 15h” ou “minha agenda”.";
+  if(i.fala)return i.fala;
+  await carregar();if(!D)throw new Error("sem dados");
+  const r=await ATLAS.executar(i,dbPainel,{},new Date());
+  const e=r.response.directives?.find(x=>x.type==="Dialog.ElicitSlot");if(e)pendente={intent:e.updatedIntent,slot:e.slotToElicit};
+  await carregar();
+  return r.response.outputSpeech.text;
+}
+let ocupado=false;
+function balao(t,meu){const b=h("li",{class:meu?"meu":"dele"},t);$("mensagens").append(b);b.scrollIntoView({block:"end"});return b}
+async function enviar(frase,porVoz){
+  frase=frase.trim();if(!frase||ocupado)return;ocupado=true;balao(frase,true);const b=balao("…");
+  let t;try{t=await perguntarAtlas(frase)}catch(e){console.error(e);t="Não consegui salvar. Confira a internet e tente de novo."}
+  b.textContent=t;b.scrollIntoView({block:"end"});ocupado=false;
+  if(porVoz&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[“”]/g,""));u.lang="pt-BR";const v=speechSynthesis.getVoices().find(x=>x.lang.replace("_","-")==="pt-BR");if(v)u.voice=v;speechSynthesis.speak(u)}
+}
+$("formConversa").addEventListener("submit",e=>{e.preventDefault();const f=e.target.frase,t=f.value;if(ocupado||!t.trim())return;f.value="";enviar(t)});
+$("sugestoes").addEventListener("click",e=>{const b=e.target.closest("button");if(b)enviar(b.textContent)});
+const Ouvir=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Ouvir)$("microfone").hidden=true;
+else{let r=null;$("microfone").addEventListener("click",()=>{
+  if(r){r.stop();return}
+  window.speechSynthesis?.cancel();r=new Ouvir();r.lang="pt-BR";r.interimResults=true;const c=$("formConversa").frase,m=$("microfone");let fim="";
+  r.onresult=e=>{c.value=[...e.results].map(x=>x[0].transcript).join("");if(e.results[e.results.length-1].isFinal)fim=c.value};
+  r.onerror=e=>{if(/not-allowed|service/.test(e.error))avisar("Libere o microfone para esta página nas permissões do navegador.");else if(e.error==="no-speech")avisar("Não ouvi nada. Toque e fale de novo.");else if(e.error==="network")avisar("O reconhecimento de voz precisa de internet.")};
+  r.onend=()=>{r=null;m.setAttribute("aria-pressed","false");m.textContent="Falar";c.value="";if(fim)enviar(fim,true)};
+  m.setAttribute("aria-pressed","true");m.textContent="Ouvindo…";r.start()})}
+
+/* ---------- Entrada ---------- */
+function modo(c){criando=c;$("entradaTexto").textContent=c?"Primeira vez: crie uma senha só para o painel. Você vai confirmar pelo e-mail.":"Entre para ver seus gastos, agenda e tarefas.";$("botaoEntrar").textContent=c?"Criar acesso":"Entrar";$("trocaModo").textContent=c?"Já tenho acesso":"Primeira vez? Criar acesso";$("formEntrada").senha.autocomplete=c?"new-password":"current-password";$("entradaErro").textContent=""}
+function mostrarEntrada(msg){pendente=null;$("mensagens").replaceChildren($("mensagens").firstElementChild);$("app").hidden=true;$("entrada").hidden=false;modo(false);D=null;assinatura="";if(msg)$("entradaErro").textContent=msg}
+$("trocaModo").addEventListener("click",()=>modo(!criando));
+$("formEntrada").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,c={email:f.email.value.trim(),password:f.senha.value},b=$("botaoEntrar");b.disabled=true;$("entradaErro").textContent="";
+  try{
+    if(criando){const{data:d,error}=await sb.auth.signUp({...c,options:location.protocol==="https:"?{emailRedirectTo:location.href.split("#")[0]}:{}});if(error)throw error;if(!d.session){modo(false);$("entradaErro").textContent="Enviamos um e-mail de confirmação. Toque no link dele e depois entre aqui com a mesma senha."}}
+    else{const{error}=await sb.auth.signInWithPassword(c);if(error)throw error}
+  }catch(x){const m=x.message||"";$("entradaErro").textContent=/not confirmed/i.test(m)?"Falta confirmar: toque no link que chegou no seu e-mail.":/invalid login/i.test(m)?"E-mail ou senha errados.":/rate limit|security purposes/i.test(m)?"Muitas tentativas. Espere alguns minutos.":/password/i.test(m)?"Senha fraca. Use pelo menos 8 caracteres.":/fetch|network|load failed/i.test(m)?"Esta janela não deixa o painel se conectar. Abra a página no Chrome ou no Safari, fora da prévia do Claude.":"Não deu certo. Tente de novo em alguns minutos."}
+  b.disabled=false});
+$("sair").addEventListener("click",()=>sb.auth.signOut());
+let logado=false;
+sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(s){if(!logado){logado=true;$("entrada").hidden=true;$("app").hidden=false;ir("hoje");carregar()}}else{logado=false;if($("entrada").hidden)mostrarEntrada()}},0)});
+setInterval(()=>{if(logado&&!document.hidden)carregar()},20000);
+document.addEventListener("visibilitychange",()=>{if(logado&&!document.hidden)carregar()});
+addEventListener("resize",()=>{if(tela==="dinheiro")desenhar()});
+$("formLancamento").dia.value=hoje();girar(performance.now());
+</script>
+</body>
+</html>
