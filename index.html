@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#11152e">
+<meta name="theme-color" content="#090c1b">
 <title>Atlas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +52,7 @@ li .meio{flex:1;min-width:0;overflow-wrap:anywhere}
 li .meio small{display:block;color:var(--fraca);font-size:.85rem}
 li b{font-weight:600;white-space:nowrap}
 .entra{color:var(--entra)}.alerta{color:var(--alerta)}
+.resposta{white-space:pre-line;margin-top:.35rem;color:var(--tinta)!important}
 .tirar{min-width:44px;min-height:44px;color:var(--fraca);font-size:1.3rem;line-height:1}
 .tirar.certeza{color:var(--alerta);font-size:.875rem;font-weight:600}
 .marca{width:44px;height:44px;margin:0 -.4rem 0 -.6rem;display:grid;place-items:center;flex:none}
@@ -117,6 +118,65 @@ details form{display:grid;gap:.8rem;padding:.25rem 1rem 1rem}
  #aviso{bottom:2rem}
  .escrever{bottom:0}#mensagens li{scroll-margin-bottom:9rem}
 }
+
+/* ---------- Tema ---------- */
+:root{--ceu:#090c1b;--placa:rgba(150,165,255,.075);--placa2:rgba(150,165,255,.17);--linha:rgba(170,185,255,.16);--tinta:#f3f5ff;--fraca:#aab3dd;--acao:#93a5ff}
+body{background:radial-gradient(60rem 40rem at 85% -10%,#27327f 0,transparent 65%),radial-gradient(45rem 36rem at -10% 35%,#123a56 0,transparent 62%),radial-gradient(50rem 34rem at 70% 110%,#3a2366 0,transparent 62%),var(--ceu);background-attachment:fixed}
+h1{font-weight:700;letter-spacing:-.03em}
+h2{font-size:1.05rem;color:var(--tinta)}
+#app{max-width:78rem;padding-bottom:8.5rem}
+section,.tela>ul,.mes+.contasdomes,.painel{background:var(--placa);border:1px solid var(--linha);border-radius:22px;padding:1.2rem 1.25rem}
+section{margin-top:1rem}
+.duas{gap:0 1rem}
+.duas>div:not(:only-child):first-child{background:var(--placa);border:1px solid var(--linha);border-radius:22px;padding:1rem 1.1rem;margin-top:1rem}
+.contasdomes{border:0!important;padding:0!important;background:none!important;gap:.6rem;border-radius:0!important}
+.contasdomes div,.contasdomes div:first-child{border:1px solid var(--linha);background:var(--placa);border-radius:18px;padding:.9rem}
+.contasdomes strong{font-size:clamp(.98rem,4.1vw,1.9rem);font-weight:700}
+input,select{background:rgba(6,9,24,.55);border-radius:14px;border-color:var(--linha)}
+input::placeholder{color:#8089b8}
+select option{background:#151a38}
+.acao{background:linear-gradient(135deg,#a9b7ff,#7f92ff);color:#0b1030;border-radius:14px;transition:filter .15s}
+.acao:hover:not(:disabled){filter:brightness(1.1)}
+.botao{border-radius:14px;background:var(--placa)}
+.botao:hover{background:var(--placa2)}
+.texto,summary{color:var(--acao)}
+:focus-visible{outline-color:var(--acao)}
+details{background:rgba(6,9,24,.35);border:1px solid var(--linha);border-radius:16px}
+.trilho{height:8px;background:rgba(170,185,255,.13)}
+.trilho i{background:linear-gradient(90deg,#d99a35,#ffc968);border-radius:8px}
+.trilho i.passou{background:var(--alerta)}
+.dia{border-radius:14px}.dia.hoje{color:var(--acao)}
+.dia[aria-pressed=true]{background:var(--acao);color:#0b1030}
+.dia[aria-pressed=true] em i{background:#0b1030}.dia[aria-pressed=true] em i.conta{background:none;border-color:#7a1405}
+#mensagens .dele{background:var(--placa);border:1px solid var(--linha);border-radius:6px 20px 20px 20px}
+#mensagens .meu{background:linear-gradient(135deg,#a9b7ff,#7f92ff);color:#0b1030;border-radius:20px 6px 20px 20px}
+.escrever{background:none}
+#formConversa,#sugestoes button{background:#12172f}
+#formConversa{border:1px solid var(--linha);border-radius:20px;padding:.4rem}
+#formConversa input{border:0;background:none}
+#sugestoes button{border-radius:22px}
+#entrada{gap:1.1rem}#entrada h1{font-size:3rem}
+#aviso{border-radius:16px}
+#globo{width:min(74vw,300px);filter:drop-shadow(0 0 34px rgba(120,140,255,.35))}
+#frase{font-size:clamp(1.8rem,6.4vw,3.1rem)}
+nav{inset:auto .75rem calc(.75rem + env(safe-area-inset-bottom));border:1px solid var(--linha);border-radius:24px;background:rgba(18,23,48,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:.35rem;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+nav button,nav button[aria-current=page]{display:grid;justify-items:center;align-content:center;gap:.15rem;border:0;border-radius:18px;min-height:54px;font-size:.72rem}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{background:var(--placa2);color:var(--tinta)}
+nav button[aria-current=page] svg{color:var(--acao)}
+.escrever{bottom:calc(84px + env(safe-area-inset-bottom))}
+#conversa{min-height:calc(100dvh - 9.5rem)}
+@media(min-width:800px){
+ #app{padding:1.75rem 2rem 3rem 14rem}
+ nav{inset:1.25rem auto 1.25rem 1.25rem;width:11rem;padding:1rem .6rem;gap:.3rem;border-right:1px solid var(--linha)}
+ nav button,nav button[aria-current=page]{display:flex;justify-content:flex-start;gap:.75rem;padding:0 .9rem;font-size:1rem;min-height:48px}
+ #globo{width:320px}
+ .escrever{bottom:1rem}#conversa{min-height:calc(100dvh - 5rem)}
+}
+#conversa>#mensagens{background:none;border:0;border-radius:0;padding:1rem 0}
+#mensagens li{scroll-margin-bottom:16rem}
+.escrever{background:radial-gradient(ellipse at center,rgba(9,12,27,.92) 45%,transparent 100%);padding-top:1.4rem;margin-inline:-.25rem;padding-inline:.25rem}
+@media(min-width:800px){nav button,nav button[aria-current=page]{align-items:center}#mensagens li{scroll-margin-bottom:11rem}}
 </style>
 </head>
 <body>
@@ -134,7 +194,7 @@ details form{display:grid;gap:.8rem;padding:.25rem 1rem 1rem}
 
 <div id="app" hidden>
   <nav aria-label="Partes do painel">
-    <button data-tela="hoje">Hoje</button><button data-tela="conversa">Conversa</button><button data-tela="dinheiro">Dinheiro</button><button data-tela="agenda">Agenda</button><button data-tela="contas">Contas</button><button data-tela="tarefas">Tarefas</button>
+    <button data-tela="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5.5 5 11.500 0 17M12 3.500c-5 5.500-5 11.500 0 17"/></svg>Hoje</button><button data-tela="conversa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Conversa</button><button data-tela="dinheiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg>Dinheiro</button><button data-tela="agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Agenda</button><button data-tela="contas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Contas</button><button data-tela="tarefas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/></svg>Tarefas</button>
   </nav>
 
   <main>
@@ -150,6 +210,11 @@ details form{display:grid;gap:.8rem;padding:.25rem 1rem 1rem}
     <div class="duas">
       <section><h2>Próximos dias</h2><ul id="proximos"></ul></section>
       <section><h2>Tarefas abertas</h2><ul id="tarefasHoje"></ul></section>
+    </div>
+    <div class="duas">
+      <section><h2>Pendências dos projetos</h2><ul id="pendencias"></ul></section>
+      <section><h2>Pedidos ao Claude</h2><ul id="pedidos"></ul>
+        <form id="formPedido" class="linha" style="margin-top:.75rem"><label>Novo pedido<input name="texto" maxlength="500" placeholder="Revisar o site do Chopptrop" required></label><button class="acao">Pedir</button></form></section>
     </div>
     <section><h2>Últimos registros</h2><ul id="historico"></ul></section>
   </div>
@@ -256,11 +321,11 @@ async function ok(q){const{data:d,error}=await q;if(error)throw error;return d}
 async function tudo(tabela,ordem){const r=[];for(let i=0;;i+=1000){const l=await ok(sb.from(tabela).select("*").order(ordem,{ascending:false}).order("id",{ascending:false}).range(i,i+999));r.push(...l);if(l.length<1000)return r}}
 async function carregar(){
   try{
-    const[lanc,tarefas,contas,agenda,cfg]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle())]);
+    const[lanc,tarefas,contas,agenda,cfg,pedidos,pendencias]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle()),tudo("atlas_pedidos","id"),ok(sb.from("atlas_pendencias").select("*").order("projeto").order("id"))]);
     if(!cfg){await sb.auth.signOut();mostrarEntrada("Esta conta não tem acesso ao Atlas. Entre com o e-mail do dono.");return}
-    const nova=JSON.stringify([lanc,tarefas,contas,agenda,cfg,hoje()]);
+    const nova=JSON.stringify([lanc,tarefas,contas,agenda,cfg,pedidos,pendencias,hoje()]);
     if(nova===assinatura)return;
-    assinatura=nova;D={lanc,tarefas,contas,agenda,limite:cfg.limite_centavos};desenhar();
+    assinatura=nova;D={lanc,tarefas,contas,agenda,pedidos,pendencias,limite:cfg.limite_centavos};desenhar();
   }catch(e){console.error(e);avisar("Não consegui buscar os dados. Confira a internet.")}
 }
 async function gravar(q,msg){try{await ok(q);if(msg)avisar(msg);await carregar();return true}catch(e){console.error(e);avisar("Não salvou. Confira a internet e tente de novo.");return false}}
@@ -289,6 +354,10 @@ function desenhar(){
   $("tarefasHoje").replaceChildren(...(ab.length?ab.slice(0,6).map(linhaTarefa):[vazio("Nenhuma tarefa. Diga: “anota comprar pão”.")]));
   const hist=[...D.lanc.map(l=>({em:l.criado_em,t:l.tipo==="gasto"?`Gasto em ${l.categoria}`:`Entrada de ${l.categoria}`,v:valorDe(l)})),...D.agenda.map(a=>({em:a.criado_em,t:`Marcou ${a.titulo}`})),...D.contas.map(c=>({em:c.criada_em,t:`Cadastrou a conta ${c.nome}`})),...D.tarefas.map(t=>({em:t.criada_em,t:`Anotou ${t.texto}`})),...D.tarefas.filter(t=>t.feita_em).map(t=>({em:t.feita_em,t:`Concluiu ${t.texto}`}))].sort((a,b)=>Date.parse(b.em)-Date.parse(a.em)).slice(0,12);
   $("historico").replaceChildren(...(hist.length?hist.map(x=>h("li",{},h("span",{class:"meio"},x.t,h("small",{},new Intl.DateTimeFormat("pt-BR",{timeZone:FUSO,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(x.em)))),x.v)):[vazio("O que você disser ao Atlas aparece aqui.")]));
+  // Claude e projetos
+  $("pendencias").replaceChildren(...(D.pendencias.length?D.pendencias.map(x=>h("li",{},h("span",{class:"meio"},x.titulo,h("small",{},x.projeto+(x.detalhe?`: ${x.detalhe}`:""))))):[vazio("O Claude preenche esta lista três vezes ao dia.")]));
+  const est={novo:"Na fila",fazendo:"Fazendo agora",feito:"Pronto",precisa_ok:"Falta o seu sim, lá no Claude",falhou:"Não deu certo"};
+  $("pedidos").replaceChildren(...(D.pedidos.length?D.pedidos.slice(0,10).map(p=>h("li",{},h("span",{class:"meio"},p.texto,h("small",{class:/ok|falhou/.test(p.status)?"alerta":p.status==="feito"?"entra":""},est[p.status]),p.resposta?h("small",{class:"resposta"},p.resposta):null),botaoTirar(p.texto,()=>gravar(sb.from("atlas_pedidos").delete().eq("id",p.id),"Pedido apagado")))):[vazio("Diga: “pede pro Claude revisar meu site”.")]));
   // Dinheiro
   const m=mesVisto(),L=D.lanc.filter(l=>l.dia.startsWith(m)),ent=soma(L,"entrada"),gas=soma(L,"gasto");
   document.querySelectorAll(".nomeMes").forEach(e=>e.textContent=maiuscula(data(m+"-01",{month:"long",year:"numeric"})));
@@ -336,7 +405,7 @@ function grafico(l,m){
   const W=Math.max(280,cx.clientWidth||340),H=190,B=22,T=26,max=Math.max(...v),pas=W/n,NS="http://www.w3.org/2000/svg";
   const s=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
   const svg=s("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`Gastos por dia. Maior dia: ${v.indexOf(max)+1}, com ${din(max)}`}),dica=h("div",{class:"dica",hidden:""});
-  svg.append(s("line",{x1:0,x2:W,y1:H-B,y2:H-B,stroke:"#343c6c"}));
+  svg.append(s("line",{x1:0,x2:W,y1:H-B,y2:H-B,stroke:"#3a4378"}));
   const mostrar=(i)=>{dica.textContent=`Dia ${i+1}: ${din(v[i])}`;dica.hidden=false;dica.style.left=Math.min(W-62,Math.max(62,(i+.5)*pas))+"px"};
   v.forEach((x,i)=>{const alt=x/max*(H-B-T),lar=Math.max(3,Math.min(20,pas-2)),x0=i*pas+(pas-lar)/2,y=H-B-alt,r=Math.min(4,lar/2,alt);
     if(x)svg.append(s("path",{d:`M${x0} ${H-B}V${y+r}Q${x0} ${y} ${x0+r} ${y}H${x0+lar-r}Q${x0+lar} ${y} ${x0+lar} ${y+r}V${H-B}Z`,fill:"#f0b54a"}));
@@ -365,10 +434,11 @@ function girar(t){
   const R=S*.38,a=parado?.6:t/9000,inc=.41;
   const proj=(x,y,z)=>{const X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a);return[(X*Math.cos(inc)-y*Math.sin(inc))*R,-(X*Math.sin(inc)+y*Math.cos(inc))*R,Z]};
   const arco=(f,forte)=>{for(let i=0;i<72;i++){const p=proj(...f(i/72*6.2832)),q=proj(...f((i+1)/72*6.2832));cx.globalAlpha=(p[2]>0?.85:.22)*(forte?1:.6);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke()}};
-  cx.lineWidth=1;cx.strokeStyle="#6f7bbd";
+  const luz=cx.createRadialGradient(-R*.35,-R*.45,0,0,0,R);luz.addColorStop(0,"rgba(150,168,255,.34)");luz.addColorStop(.6,"rgba(80,95,200,.14)");luz.addColorStop(1,"rgba(40,50,130,.05)");cx.fillStyle=luz;cx.beginPath();cx.arc(0,0,R,0,6.2832);cx.fill();
+  cx.lineWidth=1;cx.strokeStyle="#8797ee";
   for(let k=0;k<6;k++){const g=k*Math.PI/6;arco(u=>[Math.cos(u)*Math.cos(g),Math.sin(u),Math.cos(u)*Math.sin(g)])}
   for(const l of[-.6,.6])arco(u=>[Math.cos(u)*Math.sqrt(1-l*l),l,Math.sin(u)*Math.sqrt(1-l*l)]);
-  cx.lineWidth=2;cx.strokeStyle="#f0b54a";arco(u=>[Math.cos(u),0,Math.sin(u)],true);
+  cx.lineWidth=2;cx.strokeStyle="#b9c5ff";arco(u=>[Math.cos(u),0,Math.sin(u)],true);
   // Anel e eixo fixos, como num globo de mesa
   cx.globalAlpha=1;cx.beginPath();cx.arc(0,0,R*1.17,0,6.2832);cx.stroke();
   cx.beginPath();for(const s of[1,-1]){cx.moveTo(Math.sin(inc)*R*-s,-Math.cos(inc)*R*s);cx.lineTo(Math.sin(inc)*R*-1.24*s,-Math.cos(inc)*R*1.24*s)}cx.stroke();
@@ -386,6 +456,7 @@ form("formLancamento",f=>{const c=centavos(f.valor.value);return c?gravar(sb.fro
 form("formLimite",f=>{const c=centavos(f.valor.value);return c?gravar(sb.from("atlas_config").update({limite_centavos:c}).eq("id",1),"Limite salvo"):valorRuim()});
 form("formAgenda",async f=>{const d=f.dia.value;const r=await gravar(sb.from("atlas_agenda").insert({titulo:f.titulo.value.trim(),dia:d,hora:f.hora.value||null}),"Compromisso marcado");if(r){diaEscolhido=d;const[a,b]=d.split("-").map(Number),[x,y]=hoje().split("-").map(Number);deslocamento=(a-x)*12+b-y;desenhar()}return r});
 form("formConta",f=>{const nome=f.nome.value.trim().toLowerCase(),dia=Number(f.dia.value),t=f.valor.value.trim(),c=t?centavos(t):null;if(t&&!c)return valorRuim();if(D.contas.some(x=>x.nome===nome)){avisar("Já existe uma conta com esse nome.");return false}const h0=hoje(),m=h0.slice(0,7);return gravar(sb.from("atlas_contas").insert({nome,dia,centavos:c,pago_ate:Math.min(dia,diasNoMes(m))<Number(h0.slice(8))?m:null}),"Conta adicionada")});
+form("formPedido",f=>gravar(sb.from("atlas_pedidos").insert({texto:f.texto.value.trim()}),"Pedido guardado para o Claude"));
 form("formTarefa",f=>gravar(sb.from("atlas_tarefas").insert({texto:f.texto.value.trim()}),"Tarefa anotada"));
 
 // Mesma lógica que responde na Alexa.
@@ -454,7 +525,7 @@ function perguntar(intent, slot, texto, sessao) {
 
 async function resumo(db, agora) {
   const hoje = hojeEm(agora);
-  const [tarefas, contas, agenda] = await Promise.all([db.abertas(), db.contas(), db.agenda(hoje, hoje)]);
+  const [tarefas, contas, agenda, respostas] = await Promise.all([db.abertas(), db.contas(), db.agenda(hoje, hoje), db.respostas()]);
   const data = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO }).format(agora);
   const t = tarefas.length
     ? `Você tem ${conta(tarefas.length, "tarefa pendente", "tarefas pendentes")}: ${juntar(tarefas.map((x) => x.texto))}.`
@@ -462,7 +533,8 @@ async function resumo(db, agora) {
   const perto = contas.map((c) => ({ c, v: vencimento(c, hoje) })).filter((x) => x.v.faltam <= 3);
   const k = perto.length ? ` Atenção às contas: ${juntar(perto.map((x) => `${x.c.nome} ${quando(x.v)}`))}.` : "";
   const a = agenda.length ? `Na agenda: ${juntar(agenda.map(compromisso))}. ` : "";
-  return `${saudacao(agora)}! Hoje é ${data}. ${a}${t}${k}`;
+  const c = respostas.length ? ` O Claude deixou ${conta(respostas.length, "resposta", "respostas")}. Diga: o que o Claude respondeu.` : "";
+  return `${saudacao(agora)}! Hoje é ${data}. ${a}${t}${k}${c}`;
 }
 
 // ---- Leitura do que a pessoa falou ----
@@ -513,6 +585,29 @@ async function executar(intent, db, sessao, agora) {
       if (achadas.length > 1) return diga(`Achei mais de uma: ${juntar(achadas.map((x) => x.texto))}. Diga o nome completo.`);
       await db.concluir(achadas[0].id);
       return diga(`Feito! Concluí: ${achadas[0].texto}. Mais alguma coisa?`);
+    }
+
+    // Claude e projetos
+    case "PedirClaudeIntent": {
+      const p = (intent.slots?.pedido?.value ?? "").trim().slice(0, 500);
+      if (!p) return diga("O que eu peço para o Claude? Diga: pede pro Claude, e o pedido.");
+      await db.pedir(p);
+      return diga(`Pedido guardado: ${p}. O Claude vê na próxima rodada e eu te aviso no resumo.`);
+    }
+    case "RespostasIntent": {
+      const l = await db.respostas();
+      if (!l.length) return diga("O Claude ainda não deixou nenhuma resposta nova.");
+      const lidas = l.slice(0, 3);
+      await db.ouvidas(lidas.map((x) => x.id));
+      const falas = lidas.map((x) => `Sobre ${x.texto}: ${x.resumo_falado || "a resposta está no painel"}${x.status === "precisa_ok" ? " Falta o seu sim, lá no Claude" : ""}`.replace(/[.\s]*$/, "."));
+      return diga(`${falas.join(" ")}${l.length > 3 ? ` Tem mais ${l.length - 3}.` : ""}`);
+    }
+    case "PendenciasIntent": {
+      const l = await db.pendencias();
+      if (!l.length) return diga("Não tenho pendências dos projetos anotadas. O Claude atualiza essa lista três vezes ao dia.");
+      const por = {};
+      for (const x of l) (por[x.projeto] ??= []).push(x.titulo);
+      return diga(`Você tem ${conta(l.length, "pendência", "pendências")}. ${Object.entries(por).slice(0, 4).map(([p, t]) => `${p}: ${juntar(t, 3)}`).join(". ")}.`);
     }
 
     // Agenda
@@ -625,7 +720,7 @@ async function executar(intent, db, sessao, agora) {
     }
 
     case "AMAZON.HelpIntent":
-      return diga("Você pode dizer: anota comprar pão; gastei vinte reais no mercado; recebi cem reais do cliente; quanto gastei este mês; a conta de internet vence dia dez; marcar compromisso; minha agenda; ou, resumo do dia.");
+      return diga("Você pode dizer: anota comprar pão; gastei vinte reais no mercado; recebi cem reais do cliente; quanto gastei este mês; a conta de internet vence dia dez; marcar compromisso; minha agenda; quais são minhas pendências; pede pro Claude revisar meu site; ou, resumo do dia.");
     case "AMAZON.StopIntent":
     case "AMAZON.CancelIntent":
     case "AMAZON.NavigateHomeIntent":
@@ -709,6 +804,10 @@ function entender(bruto){
   if(/^(ajuda|me ajuda|o que voce (faz|sabe)|comandos)/.test(n))return I("AMAZON.Help");
   if(/^(obrigad|valeu|brigad)/.test(n))return{fala:"De nada!"};
   if(/^(cancelar?|parar?|deixa|esquece|nada|tchau)$/.test(n))return{fala:"Tudo bem."};
+  // Claude e projetos
+  if(m=/^(?:pec\w+|ped\w+|mand\w+|fala|diga|novo pedido)(?: isso)? (?:pro|para o|ao|pra o|pra) (?:claude|claudio|cloud|clode)\b[:,]?\s*(?:para |pra )?(.*)$/.exec(n))return I("PedirClaude",{pedido:m[1]?corta(m):""});
+  if(/\b(claude|claudio)\b.*(respond|disse|falou|fez)|respostas? do claude/.test(n))return I("Respostas");
+  if(/\bpendenc|\bpendente/.test(n)&&!/tarefa/.test(n))return I("Pendencias");
   // Dinheiro
   if(/quanto.*(posso gastar|falta.*limite)/.test(n))return I("QuantoFalta");
   if(/quanto.*(gastei|gasto|gastamos)|(meus|quais).*gastos/.test(n)){m=/(?:gastei|gasto|gastos)(?: hoje| (?:n?esse|n?este) mes)? (?:com|em|no|na|de) (.+)$/.exec(n);let c=m?limpa(corta(m)):"";if(/^(dezembro|mes|hoje|este mes|esse mes)$/.test(semAcento(c)))c="";return I(/\bhoje\b/.test(n)?"GastosHoje":"GastosMes",{categoria:c&&canonico("CATEGORIA",c)})}
@@ -750,6 +849,10 @@ const dbPainel={
   contas:async()=>D.contas,
   salvarConta:(c)=>D.contas.some(x=>x.nome===c.nome)?ok(sb.from("atlas_contas").update(c).eq("nome",c.nome)):ok(sb.from("atlas_contas").insert(c)),
   removerConta:(id)=>ok(sb.from("atlas_contas").delete().eq("id",id)),
+  pedir:(texto)=>ok(sb.from("atlas_pedidos").insert({texto})),
+  respostas:async()=>D.pedidos.filter(p=>!p.ouvido&&["feito","precisa_ok","falhou"].includes(p.status)).reverse(),
+  ouvidas:(ids)=>ok(sb.from("atlas_pedidos").update({ouvido:true}).in("id",ids)),
+  pendencias:async()=>D.pendencias,
   agenda:async(de,ate)=>D.agenda.filter(a=>a.dia>=de&&a.dia<=ate).sort(porHora),
   agendar:(c)=>ok(sb.from("atlas_agenda").insert(c)),
   desmarcar:(id)=>ok(sb.from("atlas_agenda").delete().eq("id",id)),
