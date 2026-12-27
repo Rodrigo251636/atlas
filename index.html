@@ -53,6 +53,7 @@ li .meio small{display:block;color:var(--fraca);font-size:.85rem}
 li b{font-weight:600;white-space:nowrap}
 .entra{color:var(--entra)}.alerta{color:var(--alerta)}
 .resposta{white-space:pre-line;margin-top:.35rem;color:var(--tinta)!important}
+.troca{width:auto;min-height:36px;padding:.2rem .5rem;font-size:.85rem;margin-top:.35rem}
 .tirar{min-width:44px;min-height:44px;color:var(--fraca);font-size:1.3rem;line-height:1}
 .tirar.certeza{color:var(--alerta);font-size:.875rem;font-weight:600}
 .marca{width:44px;height:44px;margin:0 -.4rem 0 -.6rem;display:grid;place-items:center;flex:none}
@@ -232,6 +233,7 @@ nav button[aria-current=page] svg{color:var(--acao)}
     <div class="topo"><h1>Dinheiro</h1></div>
     <div class="mes"><button data-mes="-1" aria-label="Mês anterior">‹</button><span class="nomeMes"></span><button data-mes="1" aria-label="Próximo mês">›</button></div>
     <div class="contasdomes" id="totais"></div>
+    <section><h2>Banco e cartão</h2><ul id="banco"></ul><div class="linha" id="rodapeBanco" style="align-items:center;margin-top:.75rem"><p class="fraca pequeno" id="avisoBanco" style="flex:1"></p><button class="botao" id="atualizarBanco">Atualizar</button></div></section>
     <div class="duas">
       <section><h2>Gastos por dia</h2><div class="grafico" id="grafico"></div></section>
       <section><h2>Para onde foi</h2><div id="categorias"></div></section>
@@ -321,15 +323,25 @@ async function ok(q){const{data:d,error}=await q;if(error)throw error;return d}
 async function tudo(tabela,ordem){const r=[];for(let i=0;;i+=1000){const l=await ok(sb.from(tabela).select("*").order(ordem,{ascending:false}).order("id",{ascending:false}).range(i,i+999));r.push(...l);if(l.length<1000)return r}}
 async function carregar(){
   try{
-    const[lanc,tarefas,contas,agenda,cfg,pedidos,pendencias]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle()),tudo("atlas_pedidos","id"),ok(sb.from("atlas_pendencias").select("*").order("projeto").order("id"))]);
+    const[lanc,tarefas,contas,agenda,cfg,pedidos,pendencias,banco,estadoBanco]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle()),tudo("atlas_pedidos","id"),ok(sb.from("atlas_pendencias").select("*").order("projeto").order("id")),ok(sb.from("atlas_banco_contas").select("*").order("tipo")),ok(sb.from("atlas_banco_estado").select("*").maybeSingle())]);
     if(!cfg){await sb.auth.signOut();mostrarEntrada("Esta conta não tem acesso ao Atlas. Entre com o e-mail do dono.");return}
-    const nova=JSON.stringify([lanc,tarefas,contas,agenda,cfg,pedidos,pendencias,hoje()]);
+    const nova=JSON.stringify([lanc,tarefas,contas,agenda,cfg,pedidos,pendencias,banco,estadoBanco,hoje()]);
     if(nova===assinatura)return;
-    assinatura=nova;D={lanc,tarefas,contas,agenda,pedidos,pendencias,limite:cfg.limite_centavos};desenhar();
+    assinatura=nova;D={lanc:lanc.filter(l=>!l.ignorado),banco,estadoBanco,tarefas,contas,agenda,pedidos,pendencias,limite:cfg.limite_centavos};desenhar();
   }catch(e){console.error(e);avisar("Não consegui buscar os dados. Confira a internet.")}
 }
 async function gravar(q,msg){try{await ok(q);if(msg)avisar(msg);await carregar();return true}catch(e){console.error(e);avisar("Não salvou. Confira a internet e tente de novo.");return false}}
 function botaoTirar(nome,fazer){const b=h("button",{class:"tirar","aria-label":`Apagar ${nome}`,onclick(){if(b.classList.contains("certeza")){b.disabled=true;fazer();return}b.classList.add("certeza");b.textContent="Apagar?";setTimeout(()=>{b.classList.remove("certeza");b.textContent="×"},3000)}},"×");return b}
+
+const CATS=["mercado","comida","transporte","casa","saúde","lazer","roupa","estudo","trabalho","assinaturas","presente","outros"];
+function trocarCategoria(l){const ops=[...new Set([l.categoria,...CATS])];const s=h("select",{class:"troca","aria-label":`Categoria de ${l.descricao||"lançamento"}`,onchange:()=>gravar(sb.from("atlas_lancamentos").update({categoria:s.value}).eq("id",l.id),"Categoria trocada")},...ops.map(c=>h("option",{value:c},maiuscula(c))));s.value=l.categoria;return s}
+async function atualizarBanco(){
+  const b=$("atualizarBanco");b.disabled=true;b.textContent="Atualizando…";
+  try{const{data:r,error}=await sb.functions.invoke("atlas-banco",{body:{}});if(error)throw error;
+    avisar(r.estado==="ok"?(r.recente?"Já estava atualizado":`Banco atualizado: ${r.novos} ${r.novos===1?"novo lançamento":"novos lançamentos"}`):r.mensagem);await carregar()}
+  catch(e){console.error(e);avisar("Não consegui falar com o banco agora.")}
+  b.disabled=false;b.textContent="Atualizar";
+}
 
 /* ---------- Telas ---------- */
 function linhaTarefa(t){return h("li",{class:t.feita?"feita":""},h("button",{class:"marca","aria-pressed":String(t.feita),"aria-label":`${t.feita?"Reabrir":"Concluir"} ${t.texto}`,onclick:()=>gravar(sb.from("atlas_tarefas").update({feita:!t.feita,feita_em:t.feita?null:new Date().toISOString()}).eq("id",t.id),t.feita?"Tarefa reaberta":"Tarefa concluída")}),h("span",{class:"meio"},t.texto),botaoTirar(t.texto,()=>gravar(sb.from("atlas_tarefas").delete().eq("id",t.id),"Tarefa apagada")))}
@@ -368,8 +380,13 @@ function desenhar(){
   const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]),max=cs[0]?.[1]||1;
   $("categorias").replaceChildren(...(cs.length?cs.map(([n,v])=>{const i=h("i");i.style.width=v/max*100+"%";return h("div",{class:"categoria"},h("p",{},h("span",{},maiuscula(n)),h("span",{},`${din(v)} (${Math.round(v/gas*100)}%)`)),h("div",{class:"trilho"},i))}):[h("p",{class:"vazio"},"Sem gastos neste mês.")]));
   if(D.limite){const i=h("i",{class:gas>D.limite?"passou":""});i.style.width=Math.min(100,gas/D.limite*100)+"%";$("limite").replaceChildren(h("p",{},gas>D.limite?h("span",{class:"alerta"},`Passou ${din(gas-D.limite)} do limite de ${din(D.limite)}.`):`Faltam ${din(D.limite-gas)} para o limite de ${din(D.limite)}.`),h("div",{class:"trilho"},i))}else $("limite").replaceChildren(h("p",{class:"vazio"},"Sem limite definido."));
-  $("lancamentos").replaceChildren(...(L.length?L.map(l=>h("li",{},h("span",{class:"meio"},maiuscula(l.categoria),h("small",{},nomeDia(l.dia))),valorDe(l),botaoTirar(l.categoria,()=>gravar(sb.from("atlas_lancamentos").delete().eq("id",l.id),"Lançamento apagado")))):[vazio("Nada neste mês. Diga: “gastei vinte reais no mercado”.")]));
+  $("lancamentos").replaceChildren(...(L.length?L.map(l=>h("li",{},h("span",{class:"meio"},maiuscula(l.categoria),l.descricao?h("small",{},l.descricao):null,h("small",{},nomeDia(l.dia)),l.origem==="banco"?trocarCategoria(l):null),valorDe(l),botaoTirar(l.descricao||l.categoria,()=>gravar(l.externo_id?sb.from("atlas_lancamentos").update({ignorado:true}).eq("id",l.id):sb.from("atlas_lancamentos").delete().eq("id",l.id),"Lançamento apagado")))):[vazio("Nada neste mês. Diga: “gastei vinte reais no mercado”.")]));
   $("listaCategorias").replaceChildren(...[...new Set(["mercado","comida","transporte","casa","saúde","lazer",...D.lanc.map(l=>l.categoria)])].map(c=>h("option",{value:c})));
+  // Banco
+  const eb=D.estadoBanco||{estado:"sem_chaves"};
+  $("banco").replaceChildren(...D.banco.map(c=>h("li",{},h("span",{class:"meio"},c.nome,h("small",{},c.tipo==="CREDIT"?["Fatura em aberto",c.vence?`vence ${data(c.vence,{day:"numeric",month:"long"})}`:null,c.disponivel_centavos!=null?`${din(c.disponivel_centavos)} disponíveis`:null].filter(Boolean).join(", "):"Saldo na conta")),h("b",{class:c.tipo==="BANK"&&c.saldo_centavos<0?"alerta":""},din(c.saldo_centavos)))));
+  $("avisoBanco").textContent=eb.estado==="ok"&&eb.ultima?`Atualizado em ${new Intl.DateTimeFormat("pt-BR",{timeZone:FUSO,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(eb.ultima))}. O banco envia os dados uma vez por dia.`:eb.estado==="sem_chaves"?"Ainda não ligado. Falta colocar as chaves da Pluggy no Supabase.":eb.mensagem||"";
+  $("atualizarBanco").hidden=false;
   // Agenda
   const sel=diaEscolhido?.startsWith(m)?diaEscolhido:(m===m0?h0:m+"-01"),vence={};
   for(const c of D.contas){const v=vencimento(c);if(v.mes===m||v.mes<m){const d=m+"-"+p2(Math.min(c.dia,diasNoMes(m)));(vence[d]??=[]).push(c)}}
@@ -844,7 +861,7 @@ const dbPainel={
   salvarConfig:(c)=>ok(sb.from("atlas_config").update(c).eq("id",1)),
   async lancar(l){await ok(sb.from("atlas_lancamentos").insert(l));await carregar()},
   lancamentos:async(de,ate)=>D.lanc.filter(l=>l.dia>=de&&l.dia<=ate),
-  ultimo:async()=>D.lanc.filter(l=>!tipoUltimo||l.tipo===tipoUltimo).reduce((a,b)=>!a||b.id>a.id?b:a,null),
+  ultimo:async()=>D.lanc.filter(l=>l.origem!=="banco").filter(l=>!tipoUltimo||l.tipo===tipoUltimo).reduce((a,b)=>!a||b.id>a.id?b:a,null),
   apagar:(id)=>ok(sb.from("atlas_lancamentos").delete().eq("id",id)),
   contas:async()=>D.contas,
   salvarConta:(c)=>D.contas.some(x=>x.nome===c.nome)?ok(sb.from("atlas_contas").update(c).eq("nome",c.nome)):ok(sb.from("atlas_contas").insert(c)),
@@ -904,6 +921,7 @@ $("formEntrada").addEventListener("submit",async e=>{e.preventDefault();const f=
     else{const{error}=await sb.auth.signInWithPassword(c);if(error)throw error}
   }catch(x){const m=x.message||"";$("entradaErro").textContent=/not confirmed/i.test(m)?"Falta confirmar: toque no link que chegou no seu e-mail.":/invalid login/i.test(m)?"E-mail ou senha errados.":/rate limit|security purposes/i.test(m)?"Muitas tentativas. Espere alguns minutos.":/password/i.test(m)?"Senha fraca. Use pelo menos 8 caracteres.":/fetch|network|load failed/i.test(m)?"Esta janela não deixa o painel se conectar. Abra a página no Chrome ou no Safari, fora da prévia do Claude.":"Não deu certo. Tente de novo em alguns minutos."}
   b.disabled=false});
+$("atualizarBanco").addEventListener("click",atualizarBanco);
 $("sair").addEventListener("click",()=>sb.auth.signOut());
 let logado=false;
 sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{if(s){if(!logado){logado=true;$("entrada").hidden=true;$("app").hidden=false;ir("hoje");carregar()}}else{logado=false;if($("entrada").hidden)mostrarEntrada()}},0)});
