@@ -321,6 +321,7 @@ const quando=(v)=>v.faltam<0?`Venceu dia ${data(v.dia,{day:"numeric",month:"long
 /* ---------- Banco ---------- */
 async function ok(q){const{data:d,error}=await q;if(error)throw error;return d}
 async function tudo(tabela,ordem){const r=[];for(let i=0;;i+=1000){const l=await ok(sb.from(tabela).select("*").order(ordem,{ascending:false}).order("id",{ascending:false}).range(i,i+999));r.push(...l);if(l.length<1000)return r}}
+const FIXAS=["empréstimo","parcelas","fatura do cartão","juros e tarifas"];
 async function carregar(){
   try{
     const[lanc,tarefas,contas,agenda,cfg,pedidos,pendencias,banco,estadoBanco]=await Promise.all([tudo("atlas_lancamentos","dia"),tudo("atlas_tarefas","criada_em"),ok(sb.from("atlas_contas").select("*").order("dia")),tudo("atlas_agenda","dia"),ok(sb.from("atlas_config").select("limite_centavos").maybeSingle()),tudo("atlas_pedidos","id"),ok(sb.from("atlas_pendencias").select("*").order("projeto").order("id")),ok(sb.from("atlas_banco_contas").select("*").order("tipo")),ok(sb.from("atlas_banco_estado").select("*").maybeSingle())]);
@@ -379,7 +380,8 @@ function desenhar(){
   const cat={};for(const l of L)if(l.tipo==="gasto")cat[l.categoria]=(cat[l.categoria]||0)+l.centavos;
   const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]),max=cs[0]?.[1]||1;
   $("categorias").replaceChildren(...(cs.length?cs.map(([n,v])=>{const i=h("i");i.style.width=v/max*100+"%";return h("div",{class:"categoria"},h("p",{},h("span",{},maiuscula(n)),h("span",{},`${din(v)} (${Math.round(v/gas*100)}%)`)),h("div",{class:"trilho"},i))}):[h("p",{class:"vazio"},"Sem gastos neste mês.")]));
-  if(D.limite){const i=h("i",{class:gas>D.limite?"passou":""});i.style.width=Math.min(100,gas/D.limite*100)+"%";$("limite").replaceChildren(h("p",{},gas>D.limite?h("span",{class:"alerta"},`Passou ${din(gas-D.limite)} do limite de ${din(D.limite)}.`):`Faltam ${din(D.limite-gas)} para o limite de ${din(D.limite)}.`),h("div",{class:"trilho"},i))}else $("limite").replaceChildren(h("p",{class:"vazio"},"Sem limite definido."));
+  const livre=soma(L.filter(l=>!FIXAS.includes(l.categoria)),"gasto");
+  if(D.limite){const i=h("i",{class:livre>D.limite?"passou":""});i.style.width=Math.min(100,livre/D.limite*100)+"%";$("limite").replaceChildren(h("p",{},livre>D.limite?h("span",{class:"alerta"},`Passou ${din(livre-D.limite)} do limite de ${din(D.limite)}.`):`Faltam ${din(D.limite-livre)} para o limite de ${din(D.limite)}.`),h("p",{class:"fraca pequeno"},"Conta os gastos do dia a dia. Empréstimo, parcelas, fatura antiga, juros e tarifas ficam de fora."),h("div",{class:"trilho"},i))}else $("limite").replaceChildren(h("p",{class:"vazio"},"Sem limite definido."));
   $("lancamentos").replaceChildren(...(L.length?L.map(l=>h("li",{},h("span",{class:"meio"},maiuscula(l.categoria),l.descricao?h("small",{},l.descricao):null,h("small",{},nomeDia(l.dia)),l.origem==="banco"?trocarCategoria(l):null),valorDe(l),botaoTirar(l.descricao||l.categoria,()=>gravar(l.externo_id?sb.from("atlas_lancamentos").update({ignorado:true}).eq("id",l.id):sb.from("atlas_lancamentos").delete().eq("id",l.id),"Lançamento apagado")))):[vazio("Nada neste mês. Diga: “gastei vinte reais no mercado”.")]));
   $("listaCategorias").replaceChildren(...[...new Set(["mercado","comida","transporte","casa","saúde","lazer",...D.lanc.map(l=>l.categoria)])].map(c=>h("option",{value:c})));
   // Banco
@@ -571,6 +573,9 @@ function valor(intent) {
 }
 
 // ---- Comandos ----
+// O limite vale para o dia a dia: o que ja esta contratado fica de fora.
+const CONTRATADO = ["empréstimo", "parcelas", "fatura do cartão", "juros e tarifas"];
+const gastoLivre = (l) => soma(l.filter((x) => !CONTRATADO.includes(x.categoria)), "gasto");
 const soma = (l, tipo, cat) => l.filter((x) => x.tipo === tipo && (!cat || norm(x.categoria) === norm(cat))).reduce((s, x) => s + Number(x.centavos), 0);
 
 async function executar(intent, db, sessao, agora) {
@@ -664,7 +669,7 @@ async function executar(intent, db, sessao, agora) {
       let extra = "";
       if (gasto) {
         const cfg = await db.config();
-        if (cfg.limite_centavos && soma(await db.lancamentos(inicio, hoje), "gasto") > Number(cfg.limite_centavos)) extra = " Atenção: você passou do limite do mês.";
+        if (cfg.limite_centavos && gastoLivre(await db.lancamentos(inicio, hoje)) > Number(cfg.limite_centavos)) extra = " Atenção: você passou do limite do mês.";
       }
       return diga(`${gasto ? "Gasto" : "Entrada"} de ${dinheiro(v)} em ${cat}, ${gasto ? "anotado" : "anotada"}.${extra} Mais alguma coisa?`);
     }
@@ -701,7 +706,7 @@ async function executar(intent, db, sessao, agora) {
     case "QuantoFaltaIntent": {
       const cfg = await db.config();
       if (!cfg.limite_centavos) return diga("Você ainda não tem limite. Diga: meu limite é mil reais.");
-      const resta = Number(cfg.limite_centavos) - soma(await db.lancamentos(inicio, hoje), "gasto");
+      const resta = Number(cfg.limite_centavos) - gastoLivre(await db.lancamentos(inicio, hoje));
       return diga(resta >= 0 ? `Você ainda pode gastar ${dinheiro(resta)} este mês.` : `Você passou ${dinheiro(resta)} do limite.`);
     }
 
@@ -915,8 +920,11 @@ const REGRAS=(()=>{
 // Regras da importacao do banco (Open Finance via Pluggy). Puro, sem rede, para dar para testar.
 const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const CATEGORIAS = [
-  ["mercado", /mercad|supermerc|atacad|hortifrut|acougue|sacol/],
-  ["comida", /ifood|rappi|restaur|lanch|pizz|padar|burger|cafe\b|cafeteria|sorvet|bar e|churrasc|aiqfome/],
+  ["fatura do cartão", /fatura|sicoobcard|(pagamento|pagto|pgto|pag|deb).{0,12}cartao/],
+  ["empréstimo", /emprestimo/],
+  ["juros e tarifas", /\bjuros?\b|\biof\b|anuidade|pacote servicos|protecao perda|tarifa/],
+  ["mercado", /mercado(?!\s?(livre|pago))|supermerc|atacad|hortifrut|acougue|sacol/],
+  ["comida", /ifood|rappi|restaur|lanch|pizz|padar|burger|cafe\b|cafeteria|sorvet|panific|bar e|churrasc|aiqfome/],
   ["transporte", /uber|\b99\b|99app|posto|combust|gasol|estaciona|pedagio|auto pecas|oficina|shell|ipiranga/],
   ["saúde", /farmac|drogar|clinic|hospital|laborat|dentist|odonto|medic/],
   ["assinaturas", /netflix|spotify|google|apple\.com|amazon prime|disney|hbo|youtube|claude|anthropic|openai|icloud|microsoft/],
@@ -932,10 +940,12 @@ function diaDe(iso) {
   if (/^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(iso)) return iso.slice(0, 10);
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 }
+// "03/12" na fatura: da segunda parcela em diante.
+const ehParcela = (d) => { const m = /(?:^|\s)(\d\d)\/(\d\d)(?=\s|$)/.exec(d || ""); return !!m && +m[1] > 1 && +m[1] <= +m[2]; };
 const PAGAMENTO = /pagamento|pagto|pgto|pag\b.*fatura|credito de fatura/;
 const FATURA = /fatura|sicoobcard|(pagamento|pagto|pgto|pag|deb).{0,12}cartao/;
 const ehFatura = (d) => FATURA.test(norm(d));
-const INTERNA = /mesma titularidade|aplicacao|resgate|rdc\b|poupanca/;
+const INTERNA = /mesma tit(ularidade|\b)|aplicacao|resgate|rdc\b|poupanca/;
 
 function converter(t, tipoConta, temCartao) {
   const real = t.currencyCode === "BRL" || !t.currencyCode ? t.amount : t.amountInAccountCurrency;
@@ -953,8 +963,19 @@ function converter(t, tipoConta, temCartao) {
     if (INTERNA.test(n)) return null;
     if (temCartao && tipo === "gasto" && FATURA.test(n)) return null; // as compras ja vieram do cartao
   }
-  const cat = tipo === "gasto" ? categoria(d) : tipoConta === "CREDIT" ? "estorno" : /salario|folha/.test(n) ? "salário" : /\bpix\b/.test(n) ? "pix" : "outros";
+  const cat = tipo === "gasto" ? (tipoConta === "CREDIT" && ehParcela(d) && categoria(d) !== "juros e tarifas" ? "parcelas" : categoria(d)) : tipoConta === "CREDIT" ? "estorno" : /salario|folha/.test(n) ? "salário" : /\bpix\b/.test(n) ? "pix" : "outros";
   return { externo_id: t.id, tipo, centavos, dia: diaDe(t.date), descricao: d, categoria: cat, conta_id: t.accountId };
+}
+
+// Do extrato em arquivo: debito e estorno de mesmo valor em ate 3 dias se anulam.
+function semEstornados(l) {
+  const fora = new Set();
+  for (const e of l) {
+    if (e.t.type !== "CREDIT" || !/^estorno deb/.test(norm(e.t.description))) continue;
+    const d = l.find((x) => !fora.has(x) && x.t.type === "DEBIT" && Math.abs(x.t.amount) === Math.abs(e.t.amount) && x.t.accountId === e.t.accountId && dias(x.t.date, e.t.date) <= 3);
+    if (d) { fora.add(e); fora.add(d); }
+  }
+  return l.filter((x) => !fora.has(x));
 }
 
 const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
@@ -994,7 +1015,7 @@ function planejar(existentes, novas, lidas, inicio, hoje) {
   return plano;
 }
 
-return{converter,planejar,ehFatura};
+return{converter,planejar,ehFatura,ehParcela,semEstornados};
 })();
 /* ---------- Extrato em arquivo OFX ---------- */
 async function textoOfx(arq){const b=await arq.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{return new TextDecoder("windows-1252").decode(b)}}
@@ -1004,16 +1025,18 @@ function lerOfx(t){
   const campo=(b,n)=>{const m=new RegExp("<"+n+">([^<\\r\\n]*)","i").exec(b);return m?limpo(m[1]):""};
   const partes=t.split(/<(?=(?:CC)?STMTTRNRS>)/i).slice(1),blocos=partes.length?partes:[t],r=[];
   for(const b of blocos){
-    const cartao=/<CCSTMTRS>|<CREDITCARDMSGSRSV1>|<CCACCTFROM>/i.test(b)||/^CCSTMT/i.test(b),conta=(cartao?"cc":"cb")+(campo(b,"ACCTID").replace(/\W/g,"").slice(-6)||"1"),vezes={};
+    const cartao=/<CCSTMTRS>|<CREDITCARDMSGSRSV1>|<CCACCTFROM>/i.test(b)||/^CCSTMT/i.test(b),conta=(cartao?"cc":"cb")+(campo(b,"ACCTID").replace(/\W/g,"").slice(-6)||"1"),vezes={},fecha=cartao&&/^\d{8}/.test(campo(b,"DTASOF"))?campo(b,"DTASOF").replace(/^(\d{4})(\d\d)(\d\d).*/,"$1-$2-$3"):null;
     for(const x of b.split(/<STMTTRN>/i).slice(1)){
       const q=campo(x,"DTPOSTED"),a=campo(x,"TRNAMT").replace(/\s/g,""),v=Number(a.includes(",")?a.replace(/\./g,"").replace(",","."):a);
       if(!/^\d{8}/.test(q)||!Number.isFinite(v)||!v)continue;
-      const dia=`${q.slice(0,4)}-${q.slice(4,6)}-${q.slice(6,8)}`,nome=campo(x,"NAME"),memo=campo(x,"MEMO"),d=[nome,memo!==nome?memo:""].filter(Boolean).join(" ")||"sem descrição";
+      let dia=`${q.slice(0,4)}-${q.slice(4,6)}-${q.slice(6,8)}`,nome=campo(x,"NAME"),memo=campo(x,"MEMO"),d=[nome,memo!==nome?memo:""].filter(Boolean).join(" ")||"sem descrição";
       const base=`ofx:${conta}:${dia}:${Math.round(v*100)}:${campo(x,"FITID").replace(/[^\w-]/g,"").slice(0,60)}`,k=vezes[base]=(vezes[base]||0)+1;
-      r.push({cartao,t:{id:base+(k>1?":"+k:""),date:dia,description:d,currencyCode:"BRL",amount:cartao?-v:v,type:v<0?"DEBIT":"CREDIT",accountId:"ofx:"+conta}});
+      // Parcela vem com a data da compra: vale a data da fatura, e cada fatura e um lancamento.
+      let fat="";if(fecha&&dia<fecha&&(REGRAS.ehParcela(d)||Date.parse(fecha)-Date.parse(dia)>35*864e5)){dia=fecha;fat=":f"+fecha.slice(0,7)}
+      r.push({cartao,fecha,t:{id:base+(k>1?":"+k:"")+fat,date:dia,description:d,currencyCode:"BRL",amount:cartao?-v:v,type:v<0?"DEBIT":"CREDIT",accountId:"ofx:"+conta}});
     }
   }
-  return r;
+  return REGRAS.semEstornados(r);
 }
 async function importarOfx(arqs){
   const b=$("botaoOfx");b.disabled=true;let novos=0,casados=0,lidos=0;
@@ -1022,15 +1045,17 @@ async function importarOfx(arqs){
       const l=lerOfx(await textoOfx(arq));if(!l.length)continue;lidos+=l.length;
       const todos=await tudo("atlas_lancamentos","dia");
       const temCartao=l.some(x=>x.cartao)||D.banco.some(c=>c.tipo==="CREDIT")||todos.some(x=>x.conta_id?.startsWith("ofx:cc"));
+      // Pagamento de fatura so sai da conta quando as compras daquela fatura estao aqui.
+      const doCartao=todos.filter(x=>x.conta_id?.startsWith("ofx:cc")).map(x=>/:f\d{4}-\d\d$/.test(x.externo_id)?x.dia:null).concat(l.map(x=>x.fecha)).filter(Boolean).sort(),desde=doCartao[0]||(temCartao?"2000-01-01":"9999");
       const usados=new Set(),doBanco=todos.filter(x=>x.externo_id&&!x.externo_id.startsWith("ofx:"));
       // O que a ligacao automatica ja trouxe nao entra de novo.
-      const novas=l.map(x=>REGRAS.converter(x.t,x.cartao?"CREDIT":"BANK",temCartao)).filter(x=>{if(!x)return false;const e=doBanco.find(y=>!usados.has(y.id)&&y.tipo===x.tipo&&y.centavos===x.centavos&&Math.abs(Date.parse(y.dia)-Date.parse(x.dia))<=3*864e5);if(e)usados.add(e.id);return!e});
+      const novas=l.map(x=>REGRAS.converter(x.t,x.cartao?"CREDIT":"BANK",temCartao&&x.t.date>desde)).filter(x=>{if(!x)return false;const e=doBanco.find(y=>!usados.has(y.id)&&y.tipo===x.tipo&&y.centavos===x.centavos&&Math.abs(Date.parse(y.dia)-Date.parse(x.dia))<=3*864e5);if(e)usados.add(e.id);return!e});
       const antigos=todos.filter(x=>!x.externo_id||x.externo_id.startsWith("ofx:")).map(x=>x.externo_id&&x.origem==="voz"?{...x}:x);
       const p=REGRAS.planejar(antigos.filter(x=>x.externo_id||x.origem==="voz"),novas,new Set(),"2000-01-01",hoje());
       for(let i=0;i<p.inserir.length;i+=200)await ok(sb.from("atlas_lancamentos").upsert(p.inserir.slice(i,i+200),{onConflict:"externo_id",ignoreDuplicates:true}));
       for(const v of p.vincular)await ok(sb.from("atlas_lancamentos").update({externo_id:v.externo_id,conta_id:v.conta_id,descricao:v.descricao}).eq("id",v.id));
       for(const j of p.juntar){await ok(sb.from("atlas_lancamentos").update({categoria:j.categoria}).eq("id",j.manter));await ok(sb.from("atlas_lancamentos").delete().eq("id",j.tirar))}
-      if(temCartao)for(const x of todos)if(x.origem==="banco"&&!x.ignorado&&x.tipo==="gasto"&&x.conta_id?.startsWith("ofx:cb")&&REGRAS.ehFatura(x.descricao))await ok(sb.from("atlas_lancamentos").update({ignorado:true}).eq("id",x.id));
+      if(temCartao)for(const x of todos)if(x.dia>desde&&x.origem==="banco"&&!x.ignorado&&x.tipo==="gasto"&&x.conta_id?.startsWith("ofx:cb")&&REGRAS.ehFatura(x.descricao))await ok(sb.from("atlas_lancamentos").update({ignorado:true}).eq("id",x.id));
       novos+=p.inserir.length;casados+=p.vincular.length+p.juntar.length;
     }
     avisar(!lidos?"O arquivo não tem nenhum lançamento.":novos||casados?`${novos} ${novos===1?"lançamento novo":"lançamentos novos"}${casados?`, ${casados} já ditados`:""}`:"Nada novo: esse extrato já estava aqui.");
