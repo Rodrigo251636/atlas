@@ -233,7 +233,7 @@ nav button[aria-current=page] svg{color:var(--acao)}
     <div class="topo"><h1>Dinheiro</h1></div>
     <div class="mes"><button data-mes="-1" aria-label="Mês anterior">‹</button><span class="nomeMes"></span><button data-mes="1" aria-label="Próximo mês">›</button></div>
     <div class="contasdomes" id="totais"></div>
-    <section><h2>Banco e cartão</h2><ul id="banco"></ul><div class="linha" id="rodapeBanco" style="align-items:center;margin-top:.75rem"><p class="fraca pequeno" id="avisoBanco" style="flex:1"></p><button class="botao" id="atualizarBanco">Atualizar</button></div></section>
+    <section><h2>Banco e cartão</h2><ul id="banco"></ul><div class="linha" id="rodapeBanco" style="align-items:center;margin-top:.75rem"><p class="fraca pequeno" id="avisoBanco" style="flex:1"></p><button class="botao" id="atualizarBanco">Atualizar</button></div><div class="linha" style="align-items:center;margin-top:.75rem;border-top:1px solid var(--linha);padding-top:.9rem"><p class="fraca pequeno" style="flex:1">Extrato do Sicoob em arquivo OFX. Pode mandar o mesmo período mais de uma vez, sem repetir.</p><button class="acao" id="botaoOfx">Importar extrato</button><input type="file" id="arquivoOfx" accept=".ofx,.OFX,application/x-ofx,application/octet-stream,text/plain" multiple hidden></div></section>
     <div class="duas">
       <section><h2>Gastos por dia</h2><div class="grafico" id="grafico"></div></section>
       <section><h2>Para onde foi</h2><div id="categorias"></div></section>
@@ -385,8 +385,8 @@ function desenhar(){
   // Banco
   const eb=D.estadoBanco||{estado:"sem_chaves"};
   $("banco").replaceChildren(...D.banco.map(c=>h("li",{},h("span",{class:"meio"},c.nome,h("small",{},c.tipo==="CREDIT"?["Fatura em aberto",c.vence?`vence ${data(c.vence,{day:"numeric",month:"long"})}`:null,c.disponivel_centavos!=null?`${din(c.disponivel_centavos)} disponíveis`:null].filter(Boolean).join(", "):"Saldo na conta")),h("b",{class:c.tipo==="BANK"&&c.saldo_centavos<0?"alerta":""},din(c.saldo_centavos)))));
-  $("avisoBanco").textContent=eb.estado==="ok"&&eb.ultima?`Atualizado em ${new Intl.DateTimeFormat("pt-BR",{timeZone:FUSO,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(eb.ultima))}. O banco envia os dados uma vez por dia.`:eb.estado==="sem_chaves"?"Ainda não ligado. Falta colocar as chaves da Pluggy no Supabase.":eb.mensagem||"";
-  $("atualizarBanco").hidden=false;
+  $("avisoBanco").textContent=eb.estado==="ok"&&eb.ultima?`Atualizado em ${new Intl.DateTimeFormat("pt-BR",{timeZone:FUSO,day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(eb.ultima))}. O banco envia os dados uma vez por dia.`:eb.estado==="sem_chaves"?"Ligação automática desligada. Use o arquivo de extrato abaixo.":eb.mensagem||"";
+  $("atualizarBanco").hidden=eb.estado==="sem_chaves";
   // Agenda
   const sel=diaEscolhido?.startsWith(m)?diaEscolhido:(m===m0?h0:m+"-01"),vence={};
   for(const c of D.contas){const v=vencimento(c);if(v.mes===m||v.mes<m){const d=m+"-"+p2(Math.min(c.dia,diasNoMes(m)));(vence[d]??=[]).push(c)}}
@@ -910,6 +910,135 @@ else{let r=null;$("microfone").addEventListener("click",()=>{
   r.onerror=e=>{if(/not-allowed|service/.test(e.error))avisar("Libere o microfone para esta página nas permissões do navegador.");else if(e.error==="no-speech")avisar("Não ouvi nada. Toque e fale de novo.");else if(e.error==="network")avisar("O reconhecimento de voz precisa de internet.")};
   r.onend=()=>{r=null;m.setAttribute("aria-pressed","false");m.textContent="Falar";c.value="";if(fim)enviar(fim,true)};
   m.setAttribute("aria-pressed","true");m.textContent="Ouvindo…";r.start()})}
+
+const REGRAS=(()=>{
+// Regras da importacao do banco (Open Finance via Pluggy). Puro, sem rede, para dar para testar.
+const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const CATEGORIAS = [
+  ["mercado", /mercad|supermerc|atacad|hortifrut|acougue|sacol/],
+  ["comida", /ifood|rappi|restaur|lanch|pizz|padar|burger|cafe\b|cafeteria|sorvet|bar e|churrasc|aiqfome/],
+  ["transporte", /uber|\b99\b|99app|posto|combust|gasol|estaciona|pedagio|auto pecas|oficina|shell|ipiranga/],
+  ["saúde", /farmac|drogar|clinic|hospital|laborat|dentist|odonto|medic/],
+  ["assinaturas", /netflix|spotify|google|apple\.com|amazon prime|disney|hbo|youtube|claude|anthropic|openai|icloud|microsoft/],
+  ["casa", /aluguel|condomin|imobili|energia|celesc|casan|agua|internet|telecom|vivo|claro|tim\b|moveis/],
+  ["estudo", /escola|faculd|univers|curso|livrar|udemy|hotmart/],
+  ["roupa", /renner|riachuelo|cea\b|calcad|vestuar|confecc|boutique/],
+  ["lazer", /cinema|steam|playstation|xbox|ingresso|hotel|airbnb|decolar/],
+];
+const categoria = (d) => CATEGORIAS.find(([, r]) => r.test(norm(d)))?.[0] ?? "outros";
+
+// Datas sem hora chegam como meia-noite UTC; as demais vao para o horario de Brasilia.
+function diaDe(iso) {
+  if (/^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(iso)) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+}
+const PAGAMENTO = /pagamento|pagto|pgto|pag\b.*fatura|credito de fatura/;
+const FATURA = /fatura|sicoobcard|(pagamento|pagto|pgto|pag|deb).{0,12}cartao/;
+const ehFatura = (d) => FATURA.test(norm(d));
+const INTERNA = /mesma titularidade|aplicacao|resgate|rdc\b|poupanca/;
+
+function converter(t, tipoConta, temCartao) {
+  const real = t.currencyCode === "BRL" || !t.currencyCode ? t.amount : t.amountInAccountCurrency;
+  if (typeof real !== "number" || !Number.isFinite(real)) return null;
+  const centavos = Math.round(Math.abs(real) * 100);
+  if (!centavos) return null;
+  const d = (t.description || t.descriptionRaw || "sem descrição").trim().slice(0, 300), n = norm(d);
+  let tipo;
+  if (tipoConta === "CREDIT") {
+    if (real > 0) tipo = "gasto";
+    else if (PAGAMENTO.test(n)) return null; // pagar a fatura nao e entrada
+    else tipo = "entrada";
+  } else {
+    tipo = t.type === "CREDIT" ? "entrada" : "gasto";
+    if (INTERNA.test(n)) return null;
+    if (temCartao && tipo === "gasto" && FATURA.test(n)) return null; // as compras ja vieram do cartao
+  }
+  const cat = tipo === "gasto" ? categoria(d) : tipoConta === "CREDIT" ? "estorno" : /salario|folha/.test(n) ? "salário" : /\bpix\b/.test(n) ? "pix" : "outros";
+  return { externo_id: t.id, tipo, centavos, dia: diaDe(t.date), descricao: d, categoria: cat, conta_id: t.accountId };
+}
+
+const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+
+/* existentes: lancamentos ja no banco; novas: saida de converter(); lidas: contas lidas por inteiro nesta rodada. */
+function planejar(existentes, novas, lidas, inicio, hoje) {
+  const validas = novas.filter((x) => x && x.dia >= inicio && x.dia <= hoje);
+  const porId = new Map(existentes.filter((e) => e.externo_id).map((e) => [e.externo_id, e]));
+  const vistos = new Set(validas.map((x) => x.externo_id));
+  const plano = { inserir: [], vincular: [], juntar: [], apagar: [], soltar: [] };
+  // O que o banco deixou de informar (compra pendente cancelada ou que mudou de numero).
+  for (const e of porId.values()) {
+    if (vistos.has(e.externo_id) || !lidas.has(e.conta_id) || e.dia < inicio) continue;
+    if (e.origem === "banco") { if (!e.ignorado) plano.apagar.push(e.id); } else plano.soltar.push(e.id);
+  }
+  const soltos = new Set(plano.soltar);
+  const ditados = existentes.filter((e) => !e.ignorado && ((e.origem === "voz" && (!e.externo_id || soltos.has(e.id))) || String(e.externo_id).startsWith("ofx:")));
+  const usados = new Set();
+  // Um lancamento de arquivo (ofx:) so casa com a ligacao automatica, nunca com ele mesmo ou com outro arquivo.
+  const par = (x) => ditados.filter((e) => !usados.has(e.id) && e.externo_id !== x.externo_id && !(String(e.externo_id).startsWith("ofx:") && x.externo_id.startsWith("ofx:")) && e.tipo === x.tipo && Number(e.centavos) === x.centavos && dias(e.dia, x.dia) <= 3)
+    .sort((a, b) => dias(a.dia, x.dia) - dias(b.dia, x.dia))[0];
+  // Categoria que a pessoa ja escolheu para a mesma loja.
+  const aprendida = new Map();
+  for (const e of [...existentes].sort((a, b) => a.id - b.id)) if (e.descricao && e.categoria !== "outros") aprendida.set(e.tipo + norm(e.descricao), e.categoria);
+  for (const x of validas) {
+    const ja = porId.get(x.externo_id);
+    if (ja) {
+      // Ditou depois que o banco ja tinha trazido: fica um so, com a categoria ditada.
+      if (ja.origem === "banco" && !ja.ignorado) { const e = par(x); if (e) { usados.add(e.id); plano.juntar.push({ manter: ja.id, tirar: e.id, categoria: e.categoria }); } }
+      continue;
+    }
+    const e = par(x);
+    if (e) { usados.add(e.id); plano.vincular.push({ id: e.id, externo_id: x.externo_id, conta_id: x.conta_id, descricao: x.descricao }); continue; }
+    plano.inserir.push({ ...x, categoria: aprendida.get(x.tipo + norm(x.descricao)) ?? x.categoria, origem: "banco" });
+  }
+  plano.soltar = plano.soltar.filter((id) => !usados.has(id));
+  return plano;
+}
+
+return{converter,planejar,ehFatura};
+})();
+/* ---------- Extrato em arquivo OFX ---------- */
+async function textoOfx(arq){const b=await arq.arrayBuffer();try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{return new TextDecoder("windows-1252").decode(b)}}
+const limpo=(s)=>s.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();
+function lerOfx(t){
+  if(!/<OFX>/i.test(t))throw new Error("formato");
+  const campo=(b,n)=>{const m=new RegExp("<"+n+">([^<\\r\\n]*)","i").exec(b);return m?limpo(m[1]):""};
+  const partes=t.split(/<(?=(?:CC)?STMTTRNRS>)/i).slice(1),blocos=partes.length?partes:[t],r=[];
+  for(const b of blocos){
+    const cartao=/<CCSTMTRS>|<CREDITCARDMSGSRSV1>|<CCACCTFROM>/i.test(b)||/^CCSTMT/i.test(b),conta=(cartao?"cc":"cb")+(campo(b,"ACCTID").replace(/\W/g,"").slice(-6)||"1"),vezes={};
+    for(const x of b.split(/<STMTTRN>/i).slice(1)){
+      const q=campo(x,"DTPOSTED"),a=campo(x,"TRNAMT").replace(/\s/g,""),v=Number(a.includes(",")?a.replace(/\./g,"").replace(",","."):a);
+      if(!/^\d{8}/.test(q)||!Number.isFinite(v)||!v)continue;
+      const dia=`${q.slice(0,4)}-${q.slice(4,6)}-${q.slice(6,8)}`,nome=campo(x,"NAME"),memo=campo(x,"MEMO"),d=[nome,memo!==nome?memo:""].filter(Boolean).join(" ")||"sem descrição";
+      const base=`ofx:${conta}:${dia}:${Math.round(v*100)}:${campo(x,"FITID").replace(/[^\w-]/g,"").slice(0,60)}`,k=vezes[base]=(vezes[base]||0)+1;
+      r.push({cartao,t:{id:base+(k>1?":"+k:""),date:dia,description:d,currencyCode:"BRL",amount:cartao?-v:v,type:v<0?"DEBIT":"CREDIT",accountId:"ofx:"+conta}});
+    }
+  }
+  return r;
+}
+async function importarOfx(arqs){
+  const b=$("botaoOfx");b.disabled=true;let novos=0,casados=0,lidos=0;
+  try{
+    for(const arq of arqs){
+      const l=lerOfx(await textoOfx(arq));if(!l.length)continue;lidos+=l.length;
+      const todos=await tudo("atlas_lancamentos","dia");
+      const temCartao=l.some(x=>x.cartao)||D.banco.some(c=>c.tipo==="CREDIT")||todos.some(x=>x.conta_id?.startsWith("ofx:cc"));
+      const usados=new Set(),doBanco=todos.filter(x=>x.externo_id&&!x.externo_id.startsWith("ofx:"));
+      // O que a ligacao automatica ja trouxe nao entra de novo.
+      const novas=l.map(x=>REGRAS.converter(x.t,x.cartao?"CREDIT":"BANK",temCartao)).filter(x=>{if(!x)return false;const e=doBanco.find(y=>!usados.has(y.id)&&y.tipo===x.tipo&&y.centavos===x.centavos&&Math.abs(Date.parse(y.dia)-Date.parse(x.dia))<=3*864e5);if(e)usados.add(e.id);return!e});
+      const antigos=todos.filter(x=>!x.externo_id||x.externo_id.startsWith("ofx:")).map(x=>x.externo_id&&x.origem==="voz"?{...x}:x);
+      const p=REGRAS.planejar(antigos.filter(x=>x.externo_id||x.origem==="voz"),novas,new Set(),"2000-01-01",hoje());
+      for(let i=0;i<p.inserir.length;i+=200)await ok(sb.from("atlas_lancamentos").upsert(p.inserir.slice(i,i+200),{onConflict:"externo_id",ignoreDuplicates:true}));
+      for(const v of p.vincular)await ok(sb.from("atlas_lancamentos").update({externo_id:v.externo_id,conta_id:v.conta_id,descricao:v.descricao}).eq("id",v.id));
+      for(const j of p.juntar){await ok(sb.from("atlas_lancamentos").update({categoria:j.categoria}).eq("id",j.manter));await ok(sb.from("atlas_lancamentos").delete().eq("id",j.tirar))}
+      if(temCartao)for(const x of todos)if(x.origem==="banco"&&!x.ignorado&&x.tipo==="gasto"&&x.conta_id?.startsWith("ofx:cb")&&REGRAS.ehFatura(x.descricao))await ok(sb.from("atlas_lancamentos").update({ignorado:true}).eq("id",x.id));
+      novos+=p.inserir.length;casados+=p.vincular.length+p.juntar.length;
+    }
+    avisar(!lidos?"O arquivo não tem nenhum lançamento.":novos||casados?`${novos} ${novos===1?"lançamento novo":"lançamentos novos"}${casados?`, ${casados} já ditados`:""}`:"Nada novo: esse extrato já estava aqui.");
+  }catch(e){console.error(e);avisar(e.message==="formato"?"Esse arquivo não é OFX. No Sicoob, escolha o formato OFX.":"Não consegui importar tudo. Tente o mesmo arquivo de novo.")}
+  b.disabled=false;$("arquivoOfx").value="";await carregar();
+}
+$("botaoOfx").addEventListener("click",()=>$("arquivoOfx").click());
+$("arquivoOfx").addEventListener("change",e=>{if(e.target.files.length)importarOfx([...e.target.files])});
 
 /* ---------- Entrada ---------- */
 function modo(c){criando=c;$("entradaTexto").textContent=c?"Primeira vez: crie uma senha só para o painel. Você vai confirmar pelo e-mail.":"Entre para ver seus gastos, agenda e tarefas.";$("botaoEntrar").textContent=c?"Criar acesso":"Entrar";$("trocaModo").textContent=c?"Já tenho acesso":"Primeira vez? Criar acesso";$("formEntrada").senha.autocomplete=c?"new-password":"current-password";$("entradaErro").textContent=""}
